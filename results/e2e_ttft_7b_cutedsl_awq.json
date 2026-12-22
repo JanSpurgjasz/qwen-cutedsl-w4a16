@@ -1,0 +1,90 @@
+{
+  "backend": "cutedsl_awq",
+  "model": "Qwen/Qwen2.5-7B-Instruct-AWQ",
+  "ttft": [
+    {
+      "prompt_len": 512,
+      "batch": 1,
+      "ttft_ms": 78.9879119838588,
+      "prefill_tok_s": 6482.004488289644
+    },
+    {
+      "prompt_len": 1024,
+      "batch": 1,
+      "ttft_ms": 147.22456003073603,
+      "prefill_tok_s": 6955.361250773783
+    },
+    {
+      "prompt_len": 2048,
+      "batch": 1,
+      "ttft_ms": 292.16083098435774,
+      "prefill_tok_s": 7009.837674337837
+    },
+    {
+      "prompt_len": 3072,
+      "batch": 1,
+      "ttft_ms": 446.21622300473973,
+      "prefill_tok_s": 6884.554710525102
+    },
+    {
+      "prompt_len": 512,
+      "batch": 8,
+      "ttft_ms": 554.112037003506,
+      "prefill_tok_s": 7392.006898370417
+    },
+    {
+      "prompt_len": 1024,
+      "batch": 4,
+      "ttft_ms": 560.8698250143789,
+      "prefill_tok_s": 7302.9423536825
+    },
+    {
+      "prompt_len": 2048,
+      "batch": 4,
+      "ttft_ms": 1361.2649489659816,
+      "prefill_tok_s": 6017.932075767214
+    }
+  ],
+  "e2e": [
+    {
+      "prompt_len": 1024,
+      "out_len": 128,
+      "batch": 1,
+      "e2e_s": 1.6090436579543166,
+      "total_tok_s": 715.9532274373547,
+      "out_tok_s": 79.55035860415052
+    },
+    {
+      "prompt_len": 2048,
+      "out_len": 128,
+      "batch": 1,
+      "e2e_s": 1.758263626950793,
+      "total_tok_s": 1237.5846071351948,
+      "out_tok_s": 72.79909453736441
+    },
+    {
+      "prompt_len": 512,
+      "out_len": 128,
+      "batch": 16,
+      "e2e_s": 2.7430363220046274,
+      "total_tok_s": 3733.0894665355895,
+      "out_tok_s": 746.6178933071179
+    },
+    {
+      "prompt_len": 1024,
+      "out_len": 128,
+      "batch": 16,
+      "e2e_s": 4.004965913016349,
+      "total_tok_s": 4602.286361563037,
+      "out_tok_s": 511.3651512847819
+    },
+    {
+      "prompt_len": 512,
+      "out_len": 128,
+      "batch": 64,
+      "e2e_s": 7.384582680999301,
+      "total_tok_s": 5546.691230824866,
+      "out_tok_s": 1109.338246164973
+    }
+  ]
+}

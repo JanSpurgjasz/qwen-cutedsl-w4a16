@@ -1,0 +1,90 @@
+{
+  "backend": "awq_marlin",
+  "model": "Qwen/Qwen2.5-7B-Instruct-AWQ",
+  "ttft": [
+    {
+      "prompt_len": 512,
+      "batch": 1,
+      "ttft_ms": 93.19436899386346,
+      "prefill_tok_s": 5493.894164718401
+    },
+    {
+      "prompt_len": 1024,
+      "batch": 1,
+      "ttft_ms": 186.3469280069694,
+      "prefill_tok_s": 5495.126809719677
+    },
+    {
+      "prompt_len": 2048,
+      "batch": 1,
+      "ttft_ms": 388.0957470391877,
+      "prefill_tok_s": 5277.048294459162
+    },
+    {
+      "prompt_len": 3072,
+      "batch": 1,
+      "ttft_ms": 576.8053350038826,
+      "prefill_tok_s": 5325.886938925975
+    },
+    {
+      "prompt_len": 512,
+      "batch": 8,
+      "ttft_ms": 722.37925499212,
+      "prefill_tok_s": 5670.151754350533
+    },
+    {
+      "prompt_len": 1024,
+      "batch": 4,
+      "ttft_ms": 680.320348998066,
+      "prefill_tok_s": 6020.693054429927
+    },
+    {
+      "prompt_len": 2048,
+      "batch": 4,
+      "ttft_ms": 1373.6608879989944,
+      "prefill_tok_s": 5963.626155166468
+    }
+  ],
+  "e2e": [
+    {
+      "prompt_len": 1024,
+      "out_len": 128,
+      "batch": 1,
+      "e2e_s": 1.25039757497143,
+      "total_tok_s": 921.306969126457,
+      "out_tok_s": 102.36744101405078
+    },
+    {
+      "prompt_len": 2048,
+      "out_len": 128,
+      "batch": 1,
+      "e2e_s": 1.4391129310242832,
+      "total_tok_s": 1512.0425597532783,
+      "out_tok_s": 88.94367998548695
+    },
+    {
+      "prompt_len": 512,
+      "out_len": 128,
+      "batch": 16,
+      "e2e_s": 2.5650194509653375,
+      "total_tok_s": 3992.1724555134297,
+      "out_tok_s": 798.4344911026859
+    },
+    {
+      "prompt_len": 1024,
+      "out_len": 128,
+      "batch": 16,
+      "e2e_s": 4.022247891000006,
+      "total_tok_s": 4582.5121920612055,
+      "out_tok_s": 509.168021340134
+    },
+    {
+      "prompt_len": 512,
+      "out_len": 128,
+      "batch": 64,
+      "e2e_s": 12.858954874973278,
+      "total_tok_s": 3185.328854347124,
+      "out_tok_s": 637.0657708694248
+    }
+  ]
+}

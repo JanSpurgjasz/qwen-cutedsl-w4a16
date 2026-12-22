@@ -25,6 +25,11 @@ from cutedsl_ops.w4a16_gemv import (
     quantize_w4a16_g128_packed,
 )
 from cutedsl_ops.w4a16_tc_gemm import triton_w4a16_tc_gemm_fast
+from cutedsl_ops.w4a16_nt2 import (
+    precompile_nt2_kernels,
+    repack_awq_to_nt2,
+    w4a16_nt2_linear,
+)
 
 _PRECOMPILED_DTYPES: set[bool] = set()
 
@@ -306,14 +311,17 @@ class CuTeDSLAWQLinearMethod(UnquantizedLinearMethod):
 
     def process_weights_after_loading(self, layer: nn.Module) -> None:
         act_dtype = getattr(layer, "_cutedsl_act_dtype", torch.float16)
-        _precompile_kernels(layer.qweight.device, is_fp16=(act_dtype == torch.float16))
-        w_packed, scales_t, zeros_adj_t = repack_awq_to_cutedsl(
+        is_fp16 = act_dtype == torch.float16
+        if is_fp16 not in _PRECOMPILED_DTYPES:
+            precompile_nt2_kernels(layer.qweight.device, is_fp16=is_fp16)
+            _PRECOMPILED_DTYPES.add(is_fp16)
+        w_nt2, scales_t, zeros_adj_t = repack_awq_to_nt2(
             layer.qweight.data, layer.qzeros.data, layer.scales.data
         )
         for p_name in ("qweight", "qzeros", "scales"):
             layer._parameters.pop(p_name, None)
 
-        layer.register_buffer("w_q", w_packed)
+        layer.register_buffer("w_nt2", w_nt2)
         layer.register_buffer("scales_t", scales_t)
         layer.register_buffer("zeros_adj_t", zeros_adj_t)
         layer._use_cutedsl_w4 = True
@@ -324,7 +332,7 @@ class CuTeDSLAWQLinearMethod(UnquantizedLinearMethod):
         x: torch.Tensor,
         bias: torch.Tensor | None = None,
     ) -> torch.Tensor:
-        return cutedsl_w4a16_linear_fast(x, layer.w_q, layer.scales_t, layer.zeros_adj_t, bias)
+        return w4a16_nt2_linear(x, layer.w_nt2, layer.scales_t, layer.zeros_adj_t, bias)
 
 
 @register_quantization_config("cutedsl_awq")
