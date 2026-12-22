@@ -8,73 +8,73 @@
   "measurements": [
     {
       "batch": 1,
-      "time_s": 0.808,
-      "total_tok_s": 316.84,
-      "per_stream_tok_s": 316.84,
-      "step_ms": 3.156
+      "time_s": 0.7701,
+      "total_tok_s": 332.44,
+      "per_stream_tok_s": 332.44,
+      "step_ms": 3.008
     },
     {
       "batch": 4,
-      "time_s": 0.9611,
-      "total_tok_s": 1065.39,
-      "per_stream_tok_s": 266.35,
-      "step_ms": 3.754
+      "time_s": 0.8815,
+      "total_tok_s": 1161.63,
+      "per_stream_tok_s": 290.41,
+      "step_ms": 3.443
     },
     {
       "batch": 8,
-      "time_s": 0.9784,
-      "total_tok_s": 2093.21,
-      "per_stream_tok_s": 261.65,
-      "step_ms": 3.822
+      "time_s": 0.9045,
+      "total_tok_s": 2264.23,
+      "per_stream_tok_s": 283.03,
+      "step_ms": 3.533
     },
     {
       "batch": 16,
-      "time_s": 1.0124,
-      "total_tok_s": 4045.84,
-      "per_stream_tok_s": 252.87,
-      "step_ms": 3.955
+      "time_s": 0.9323,
+      "total_tok_s": 4393.66,
+      "per_stream_tok_s": 274.6,
+      "step_ms": 3.642
     },
     {
       "batch": 32,
-      "time_s": 1.0319,
-      "total_tok_s": 7939.06,
-      "per_stream_tok_s": 248.1,
-      "step_ms": 4.031
+      "time_s": 0.9476,
+      "total_tok_s": 8645.0,
+      "per_stream_tok_s": 270.16,
+      "step_ms": 3.702
     },
     {
       "batch": 64,
-      "time_s": 1.4887,
-      "total_tok_s": 11005.52,
-      "per_stream_tok_s": 171.96,
-      "step_ms": 5.815
+      "time_s": 1.3723,
+      "total_tok_s": 11939.16,
+      "per_stream_tok_s": 186.55,
+      "step_ms": 5.361
     },
     {
       "batch": 128,
-      "time_s": 2.2888,
-      "total_tok_s": 14316.76,
-      "per_stream_tok_s": 111.85,
-      "step_ms": 8.941
+      "time_s": 2.1191,
+      "total_tok_s": 15463.52,
+      "per_stream_tok_s": 120.81,
+      "step_ms": 8.278
     },
     {
       "batch": 256,
-      "time_s": 3.4981,
-      "total_tok_s": 18734.69,
-      "per_stream_tok_s": 73.18,
-      "step_ms": 13.664
+      "time_s": 3.5053,
+      "total_tok_s": 18696.45,
+      "per_stream_tok_s": 73.03,
+      "step_ms": 13.692
     },
     {
       "batch": 384,
-      "time_s": 5.291,
-      "total_tok_s": 18579.48,
-      "per_stream_tok_s": 48.38,
-      "step_ms": 20.668
+      "time_s": 4.9055,
+      "total_tok_s": 20039.54,
+      "per_stream_tok_s": 52.19,
+      "step_ms": 19.162
     },
     {
       "batch": 512,
-      "time_s": 6.3921,
-      "total_tok_s": 20505.2,
-      "per_stream_tok_s": 40.05,
-      "step_ms": 24.969
+      "time_s": 6.0105,
+      "total_tok_s": 21807.1,
+      "per_stream_tok_s": 42.59,
+      "step_ms": 23.479
     }
   ]
 }

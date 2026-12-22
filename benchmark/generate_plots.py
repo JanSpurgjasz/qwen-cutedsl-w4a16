@@ -26,7 +26,7 @@ b_cu, tot_cu, per_cu = load_scale("results/scale_cutedsl_awq_fp16_auto.json")
 
 fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.5, 4.8), dpi=160)
 x_pos = np.arange(len(b_cu))
-ax1.plot(x_pos, tot_cu, "o-", lw=2.3, color="#1f77b4", label="NT2 + PTX lop3 AWQ (FP16)")
+ax1.plot(x_pos, tot_cu, "o-", lw=2.3, color="#1f77b4", label="CuTeDSL + Triton NT2 AWQ (FP16)")
 ax1.plot(x_pos, tot_ml, "s--", lw=2.0, color="#ff7f0e", label="vLLM AWQ-Marlin (FP16)")
 ax1.plot(x_pos, tot_bf, "^:", lw=1.8, color="#7f7f7f", label="BF16 Baseline")
 ax1.set_xticks(x_pos, [str(b) for b in b_cu])
@@ -35,12 +35,12 @@ ax1.set_ylabel("Total throughput (tok/s)")
 ax1.set_title("Qwen2.5-1.5B-Instruct | Decode Throughput (kv=auto)")
 ax1.legend(frameon=True)
 
-ax2.plot(per_cu, tot_cu, "o-", lw=2.3, color="#1f77b4", label="NT2 + PTX lop3 AWQ (FP16)")
+ax2.plot(per_cu, tot_cu, "o-", lw=2.3, color="#1f77b4", label="CuTeDSL + Triton NT2 AWQ (FP16)")
 ax2.plot(per_ml, tot_ml, "s--", lw=2.0, color="#ff7f0e", label="vLLM AWQ-Marlin (FP16)")
 ax2.plot(per_bf, tot_bf, "^:", lw=1.8, color="#7f7f7f", label="BF16 Baseline")
 for b, p, t in zip(b_cu, per_cu, tot_cu):
     if b in (1, 16, 64, 256, 512):
-        dx, dy = (-24, 6) if b == 1 else (5, 4)
+        dx, dy = (-24, 6) if b == 1 else ((-32, -13) if b == 64 else (5, 4))
         ax2.annotate(f"B={b}", (p, t), textcoords="offset points", xytext=(dx, dy), fontsize=8, color="#1f77b4")
 ax2.set_xlabel("Per-stream latency speed (tok/s/req)  →  better")
 ax2.set_ylabel("System throughput (tok/s)  →  better")
@@ -56,7 +56,7 @@ b7_cu, tot7_cu, _ = load_scale("results/scale7b_cutedsl_awq_fp16_auto.json")
 
 fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.5, 4.8), dpi=160)
 x7 = np.arange(len(b7_cu))
-ax1.plot(x7, tot7_cu, "o-", lw=2.3, color="#1f77b4", label="NT2 + PTX lop3 AWQ (FP16)")
+ax1.plot(x7, tot7_cu, "o-", lw=2.3, color="#1f77b4", label="CuTeDSL + Triton NT2 AWQ (FP16)")
 ax1.plot(x7, tot7_ml, "s--", lw=2.0, color="#ff7f0e", label="vLLM AWQ-Marlin (FP16)")
 ax1.set_xticks(x7, [str(b) for b in b7_cu])
 ax1.set_xlabel("Batch size")
@@ -71,8 +71,11 @@ r15 = [m15_cu[b] / m15_ml[b] for b in common_b]
 r7 = [m7_cu[b] / m7_ml[b] for b in common_b]
 xc = np.arange(len(common_b))
 w = 0.36
-ax2.bar(xc - w / 2, r15, w, label="Qwen2.5-1.5B", color="#1f77b4")
-ax2.bar(xc + w / 2, r7, w, label="Qwen2.5-7B", color="#2ca02c")
+br15 = ax2.bar(xc - w / 2, r15, w, label="Qwen2.5-1.5B", color="#1f77b4")
+br7 = ax2.bar(xc + w / 2, r7, w, label="Qwen2.5-7B", color="#2ca02c")
+for r in (*br15, *br7):
+    h = r.get_height()
+    ax2.text(r.get_x() + r.get_width() / 2, h + 0.015, f"{h:.2f}", ha="center", fontsize=6.5)
 ax2.axhline(1.0, color="#d62728", ls="--", lw=1.3, label="AWQ-Marlin parity (1.0x)")
 ax2.set_xticks(xc, [str(b) for b in common_b])
 ax2.set_xlabel("Batch size")
@@ -94,7 +97,7 @@ t_cu_tps = [x["prefill_tok_s"] for x in tt_cu["ttft"]]
 t_ml_tps = [x["prefill_tok_s"] for x in tt_ml["ttft"]]
 xt = np.arange(len(t_labels))
 w = 0.36
-b1 = ax1.bar(xt - w / 2, t_cu_tps, w, color="#1f77b4", label="NT2 + PTX lop3 AWQ (FP16)")
+b1 = ax1.bar(xt - w / 2, t_cu_tps, w, color="#1f77b4", label="CuTeDSL + Triton NT2 AWQ (FP16)")
 b2 = ax1.bar(xt + w / 2, t_ml_tps, w, color="#ff7f0e", label="vLLM AWQ-Marlin (FP16)")
 for rect, cu_v, ml_v in zip(b1, t_cu_tps, t_ml_tps):
     ax1.text(rect.get_x() + rect.get_width() / 2, cu_v + 140, f"{cu_v/ml_v:.2f}×", ha="center", fontsize=8, fontweight="bold", color="#1f77b4")
@@ -109,7 +112,7 @@ e_labels = [f"{x['prompt_len']}→{x['out_len']}\nB={x['batch']}" for x in tt_cu
 e_cu_tps = [x["total_tok_s"] for x in tt_cu["e2e"]]
 e_ml_tps = [x["total_tok_s"] for x in tt_ml["e2e"]]
 xe = np.arange(len(e_labels))
-b3 = ax2.bar(xe - w / 2, e_cu_tps, w, color="#1f77b4", label="NT2 + PTX lop3 AWQ (FP16)")
+b3 = ax2.bar(xe - w / 2, e_cu_tps, w, color="#1f77b4", label="CuTeDSL + Triton NT2 AWQ (FP16)")
 b4 = ax2.bar(xe + w / 2, e_ml_tps, w, color="#ff7f0e", label="vLLM AWQ-Marlin (FP16)")
 for rect, cu_v, ml_v in zip(b3, e_cu_tps, e_ml_tps):
     ax2.text(rect.get_x() + rect.get_width() / 2, max(cu_v, ml_v) + 120, f"{cu_v/ml_v:.2f}×", ha="center", fontsize=8, fontweight="bold", color="#1f77b4" if cu_v >= ml_v else "#666")

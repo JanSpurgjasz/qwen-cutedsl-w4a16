@@ -13,27 +13,27 @@
     "arc_challenge"
   ],
   "limit": null,
-  "elapsed_s": 457.0,
+  "elapsed_s": 468.2,
   "results": {
     "wikitext": {
       "name": "wikitext",
       "alias": "wikitext",
       "sample_len": 62,
-      "word_perplexity,none": 10.594956804376729,
+      "word_perplexity,none": 10.594954373909552,
       "word_perplexity_stderr,none": "N/A",
-      "byte_perplexity,none": 1.5548864280726595,
+      "byte_perplexity,none": 1.5548863613700998,
       "byte_perplexity_stderr,none": "N/A",
-      "bits_per_byte,none": 0.6368092069538448,
+      "bits_per_byte,none": 0.6368091450641452,
       "bits_per_byte_stderr,none": "N/A"
     },
     "gsm8k": {
       "name": "gsm8k",
       "alias": "gsm8k",
       "sample_len": 1319,
-      "exact_match,strict-match": 0.759666413949962,
-      "exact_match_stderr,strict-match": 0.011769580703836957,
-      "exact_match,flexible-extract": 0.8043972706595905,
-      "exact_match_stderr,flexible-extract": 0.010926096810556464
+      "exact_match,strict-match": 0.7581501137225171,
+      "exact_match_stderr,strict-match": 0.011794861371318705,
+      "exact_match,flexible-extract": 0.8051554207733131,
+      "exact_match_stderr,flexible-extract": 0.010910039409578754
     },
     "arc_challenge": {
       "name": "arc_challenge",

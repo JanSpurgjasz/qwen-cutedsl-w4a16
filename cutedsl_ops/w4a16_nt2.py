@@ -1,6 +1,11 @@
+from functools import lru_cache
 import torch
 import triton
 import triton.language as tl
+import cutlass
+import cutlass.cute as cute
+import cutlass.memory as cute_mem
+from cutlass import BFloat16, Constexpr, Float16, Float32, Int32
 
 from cutedsl_ops.w4a16_tc_gemm import _splitk_reduce_epilogue_kernel
 
@@ -188,33 +193,172 @@ def quantize_w4a16_g128_nt2(
 
 
 # =====================================================================
-# 2. 1-kernelowy 2D-GEMV NT2 (M == 1 dla gate_up SK=1 oraz down_proj SK=6 atomic)
+# 2. CuTe DSL NT2 Split-K GEMV (M == 1, N <= 4608: qkv, o_proj, down_proj)
+#    Widok int32 na ten sam W_nt2 (0 extra VRAM), 8 N-lanes (32B sektor) x 4 K-lanes x 4 warpy
+# =====================================================================
+@cute.kernel
+def _w4a16_nt2_cute_m1_sk_kernel(
+    x: cute.Tensor,            # [1, K]         fp16/bf16
+    w_u32: cute.Tensor,        # [K // 2, N//4] int32 (widok .view(int32) na w_nt2)
+    scales_t: cute.Tensor,     # [G, N]         fp16
+    zeros_adj_t: cute.Tensor,  # [G, N]         fp16
+    bias: cute.Tensor,         # [N]            fp16/bf16
+    out: cute.Tensor,          # [1, N]         fp16/bf16 (używane gdy split_k == 1)
+    partials: cute.Tensor,     # [SK, 1, N]     fp32      (używane gdy split_k > 1)
+    split_k: Constexpr[int],
+    has_bias: Constexpr[bool],
+    is_fp16: Constexpr[bool],
+):
+    tidx, _, _ = cute.arch.thread_idx()
+    bidx, bidy, _ = cute.arch.block_idx()
+
+    n_lane = tidx % 8
+    k_in_warp = (tidx % 32) // 8
+    warp_id = tidx // 32
+
+    col_u = bidx * 8 + n_lane
+    col0 = col_u * 4
+    N_u32 = w_u32.shape[1]
+    num_groups = w_u32.shape[0] // 64
+
+    groups_per_split = (num_groups + split_k - 1) // split_k
+    g_start = bidy * groups_per_split
+    g_end = g_start + groups_per_split
+    if g_end > num_groups:
+        g_end = num_groups
+
+    smem = cute_mem.SmemAllocator()
+    s_acc = smem.allocate_tensor(Float32, cute.make_layout((4, 32)), byte_alignment=16)
+
+    if col_u < N_u32:
+        a0 = Float32(0.0); a1 = Float32(0.0); a2 = Float32(0.0); a3 = Float32(0.0)
+        r_start = k_in_warp * 16
+        g = g_start + warp_id
+        while g < g_end:
+            s_vec = cute.local_tile(scales_t[g, None], (4,), (col_u,)).load().to(Float32)
+            za_vec = cute.local_tile(zeros_adj_t[g, None], (4,), (col_u,)).load().to(Float32)
+            s0 = s_vec[0]; s1 = s_vec[1]; s2 = s_vec[2]; s3 = s_vec[3]
+            z0 = za_vec[0] + Float32(16.0) * s0
+            z1 = za_vec[1] + Float32(16.0) * s1
+            z2 = za_vec[2] + Float32(16.0) * s2
+            z3 = za_vec[3] + Float32(16.0) * s3
+
+            g0 = Float32(0.0); g1 = Float32(0.0); g2 = Float32(0.0); g3 = Float32(0.0)
+            xs = Float32(0.0)
+            w_base = g * 64 + r_start
+            x_base = g * 128 + r_start
+
+            rb = Int32(0)
+            while rb < 16:
+                for ri in cutlass.range_constexpr(4):
+                    r = rb + ri
+                    u = w_u32[w_base + r, col_u]
+                    ql0 = Float32(u & 15);           qh0 = Float32((u >> 4) & 15)
+                    ql1 = Float32((u >> 8) & 15);    qh1 = Float32((u >> 12) & 15)
+                    ql2 = Float32((u >> 16) & 15);   qh2 = Float32((u >> 20) & 15)
+                    ql3 = Float32((u >> 24) & 15);   qh3 = Float32((u >> 28) & 15)
+
+                    xl = Float32(x[0, x_base + r])
+                    xh = Float32(x[0, x_base + 64 + r])
+                    xs = xs + xl + xh
+                    g0 = g0 + xl * ql0 + xh * qh0
+                    g1 = g1 + xl * ql1 + xh * qh1
+                    g2 = g2 + xl * ql2 + xh * qh2
+                    g3 = g3 + xl * ql3 + xh * qh3
+                rb = rb + 4
+
+            a0 = a0 + g0 * s0 + xs * z0
+            a1 = a1 + g1 * s1 + xs * z1
+            a2 = a2 + g2 * s2 + xs * z2
+            a3 = a3 + g3 * s3 + xs * z3
+            g = g + 4
+
+        for sh in cutlass.range_constexpr(2):
+            off = 8 << sh
+            a0 = a0 + cute.arch.shuffle_sync_bfly(a0, off)
+            a1 = a1 + cute.arch.shuffle_sync_bfly(a1, off)
+            a2 = a2 + cute.arch.shuffle_sync_bfly(a2, off)
+            a3 = a3 + cute.arch.shuffle_sync_bfly(a3, off)
+
+        if k_in_warp == 0:
+            lc = n_lane * 4
+            s_acc[warp_id, lc + 0] = a0
+            s_acc[warp_id, lc + 1] = a1
+            s_acc[warp_id, lc + 2] = a2
+            s_acc[warp_id, lc + 3] = a3
+
+    cute.arch.barrier()
+
+    if warp_id == 0 and k_in_warp == 0 and col_u < N_u32:
+        lc = n_lane * 4
+        for j in cutlass.range_constexpr(4):
+            bv = Float32(bias[col0 + j]) if cutlass.const_expr(has_bias and split_k == 1) else Float32(0.0)
+            val = s_acc[0, lc + j] + s_acc[1, lc + j] + s_acc[2, lc + j] + s_acc[3, lc + j] + bv
+            if cutlass.const_expr(split_k == 1):
+                if cutlass.const_expr(is_fp16):
+                    out[0, col0 + j] = Float16(val)
+                else:
+                    out[0, col0 + j] = BFloat16(val)
+            else:
+                partials[bidy, 0, col0 + j] = val
+
+
+@cute.jit
+def _launch_nt2_cute_m1_sk(
+    x: cute.Tensor, w_u32: cute.Tensor, st: cute.Tensor, zt: cute.Tensor,
+    b: cute.Tensor, out: cute.Tensor, partials: cute.Tensor, stream,
+    split_k: Constexpr[int], has_bias: Constexpr[bool], is_fp16: Constexpr[bool],
+):
+    gx = (w_u32.shape[1] + 7) // 8
+    _w4a16_nt2_cute_m1_sk_kernel(x, w_u32, st, zt, b, out, partials, split_k, has_bias, is_fp16).launch(
+        grid=(gx, split_k, 1), block=(128, 1, 1), smem=4 * 32 * 4, stream=stream
+    )
+
+
+@lru_cache(maxsize=32)
+def _compile_nt2_cute_m1(split_k: int, has_bias: bool, is_fp16: bool):
+    n = cute.sym_int(divisibility=4)
+    n_u32 = cute.sym_int()
+    k = cute.sym_int(divisibility=GROUP_SIZE)
+    k_half = cute.sym_int(divisibility=GROUP_SIZE // 2)
+    g = cute.sym_int()
+    act_ty = Float16 if is_fp16 else BFloat16
+    f_x = cute.runtime.make_fake_compact_tensor(act_ty, (1, k), stride_order=(1, 0), assumed_align=16)
+    f_w = cute.runtime.make_fake_compact_tensor(Int32, (k_half, n_u32), stride_order=(1, 0), assumed_align=16)
+    f_st = cute.runtime.make_fake_compact_tensor(Float16, (g, n), stride_order=(1, 0), assumed_align=8)
+    f_zt = cute.runtime.make_fake_compact_tensor(Float16, (g, n), stride_order=(1, 0), assumed_align=8)
+    f_b = cute.runtime.make_fake_compact_tensor(act_ty, (n,), assumed_align=16)
+    f_o = cute.runtime.make_fake_compact_tensor(act_ty, (1, n), stride_order=(1, 0), assumed_align=16)
+    f_p = cute.runtime.make_fake_compact_tensor(Float32, (split_k, 1, n), stride_order=(2, 1, 0), assumed_align=16)
+    stream = cute.runtime.make_fake_stream(use_tvm_ffi_env_stream=True)
+    return cute.compile(
+        _launch_nt2_cute_m1_sk, f_x, f_w, f_st, f_zt, f_b, f_o, f_p, stream,
+        split_k, has_bias, is_fp16, options="--enable-tvm-ffi",
+    )
+
+
+# =====================================================================
+# 3. 1-kernelowy 2D-GEMV NT2 (M == 1 dla szerokich warstw N > 4608, np. gate_up)
 # =====================================================================
 @triton.jit
 def _w4a16_nt2_gemv_m1_kernel(
     X_ptr, W_ptr, ST_ptr, ZT_ptr, Bias_ptr, Out_ptr,
     N, K,
     HAS_BIAS: tl.constexpr,
-    SPLIT_K: tl.constexpr,
     BLOCK_N: tl.constexpr,
     EVEN_N: tl.constexpr,
     IS_FP16: tl.constexpr,
 ):
     pid_n = tl.program_id(0)
-    pid_k = tl.program_id(1)
     offs_n = pid_n * BLOCK_N + tl.arange(0, BLOCK_N)
     mask_n = offs_n < N
     offs_r = tl.arange(0, 64)
-
     num_groups = K // 128
-    groups_per_split = tl.cdiv(num_groups, SPLIT_K)
-    g_start = pid_k * groups_per_split
-    g_end = tl.minimum(g_start + groups_per_split, num_groups)
 
     BIAS_U16 = tl.full((), 0x4C00 if IS_FP16 else 0x4180, tl.uint16)
     acc = tl.zeros((BLOCK_N,), dtype=tl.float32)
 
-    for g in range(g_start, g_end):
+    for g in range(0, num_groups):
         if EVEN_N:
             p = tl.load(W_ptr + (g * 64 + offs_r[:, None]) * N + offs_n[None, :], eviction_policy="evict_first")
             s_raw = tl.load(ST_ptr + g * N + offs_n)
@@ -241,24 +385,18 @@ def _w4a16_nt2_gemv_m1_kernel(
             x1 = tl.load(X_ptr + g * 128 + 64 + offs_r, eviction_policy="evict_last").to(tl.float32)
             acc += tl.sum(q0 * x0[:, None] + q1 * x1[:, None], axis=0) * s_f32 + tl.sum(x0 + x1, axis=0) * z_f32
 
-    if HAS_BIAS and (SPLIT_K == 1 or pid_k == 0):
+    if HAS_BIAS:
         b = (tl.load(Bias_ptr + offs_n) if EVEN_N else tl.load(Bias_ptr + offs_n, mask=mask_n, other=0.0)).to(tl.float32)
         acc += b
     out_val = acc.to(tl.float16 if IS_FP16 else tl.bfloat16)
-    if SPLIT_K == 1:
-        if EVEN_N:
-            tl.store(Out_ptr + offs_n, out_val)
-        else:
-            tl.store(Out_ptr + offs_n, out_val, mask=mask_n)
+    if EVEN_N:
+        tl.store(Out_ptr + offs_n, out_val)
     else:
-        if EVEN_N:
-            tl.atomic_add(Out_ptr + offs_n, out_val)
-        else:
-            tl.atomic_add(Out_ptr + offs_n, out_val, mask=mask_n)
+        tl.store(Out_ptr + offs_n, out_val, mask=mask_n)
 
 
 # =====================================================================
-# 3. Zero-Transpose NT2 Tensor-Core GEMM (Decode M=1..256 + Prefill M=256..8192)
+# 4. Zero-Transpose NT2 Tensor-Core GEMM (Decode M=2..256 + Prefill M>256)
 #    FP16: PTX lop3.b32 + fma.rn.f16x2 + akumulacja FP16 w K=128 (2x TC) + FP32 między grupami
 #    BF16: akumulacja FP32 z faktoryzacją skali/zera poza tl.dot
 # =====================================================================
@@ -426,15 +564,6 @@ def _select_nt2_tc_cfg(M: int, N: int, K: int) -> tuple[int, int, int, int, int,
     """Zwraca (BLOCK_M, BLOCK_N, HALF_K, num_warps, num_stages, SPLIT_K) dobrane na SM 8.9."""
     num_groups = K // GROUP_SIZE
 
-    if M == 1:
-        if N <= 2560 and K < 8192:
-            # 1.5B qkv/o_proj: 1 kernel bez SPLIT_K (+10.6% na B=1)
-            return 16, 32, 32, 2, 3, 1
-        if N <= 4608 and K < 8192:
-            # 7B qkv/o_proj: BN=64 SK=2 nasyca 66 SM przy K=3584
-            return 16, 64, 64, 2, 3, min(2, num_groups)
-        return 16, 64, 32, 2, 3, min(4, num_groups) if K >= 8192 else 1
-
     if M <= 16:
         bm = 16
         if N > 4096:
@@ -466,10 +595,10 @@ def _select_nt2_tc_cfg(M: int, N: int, K: int) -> tuple[int, int, int, int, int,
         bm = 64
         if M <= 64 and K >= 8192 and N <= 4096:
             return bm, 64, 64, 4, 3, min(2, num_groups)
-        # M=64..128: PTX lop3 bm64 bn128 w8 s3 (17.41 ms @ M=128)
         return bm, 128, 64, 8, 3, 1
 
-    # Prefill (M > 256: 512..8192): PTX lop3 bm64 bn128 w4 s3 -> 114 TFLOPS (1.25x–1.31x vs Marlin)
+    # M >= 256 (Decode B=256..512 oraz Prefill M=512..8192):
+    # PTX lop3 bm64 bn128 w4 s3 -> ~114 TFLOPS (1.25x-1.35x vs AWQ-Marlin)
     return 64, 128, 64, 4, 3, 1
 
 
@@ -492,18 +621,35 @@ def _run_nt2_linear_2d(
     if bias is not None:
         b = bias if (bias.dtype == act_dtype and bias.is_contiguous()) else bias.to(act_dtype).contiguous()
 
-    # M == 1: 1-kernelowy 2D-GEMV dla gate_up (SK=1, 3.13 ms) i down_proj FP16 (SK=6 atomic, 1.67 ms)
-    if M == 1 and N > 4096:
-        out = torch.empty((1, N), device=x_c.device, dtype=act_dtype)
-        bn = 128
-        _w4a16_nt2_gemv_m1_kernel[(triton.cdiv(N, bn), 1)](
-            x_c, w_nt2, scales_t, zeros_adj_t, b if b is not None else out, out,
-            N, K, HAS_BIAS=(b is not None), SPLIT_K=1, BLOCK_N=bn, EVEN_N=(N % bn == 0), IS_FP16=is_fp16,
-            num_warps=4, num_stages=3,
-        )
-        return out
+    # M == 1: Hybryda CuTe DSL NT2 Split-K (qkv, o_proj, down_proj) + Triton 2D-GEMV (gate_up)
+    if M == 1:
+        if N > 4608:
+            out = torch.empty((1, N), device=x_c.device, dtype=act_dtype)
+            bn = 128
+            _w4a16_nt2_gemv_m1_kernel[(triton.cdiv(N, bn),)](
+                x_c, w_nt2, scales_t, zeros_adj_t, b if b is not None else out, out,
+                N, K, HAS_BIAS=(b is not None), BLOCK_N=bn, EVEN_N=(N % bn == 0), IS_FP16=is_fp16,
+                num_warps=4, num_stages=3,
+            )
+            return out
 
-    # down_proj M==1 idzie przez TC + prealokowany bufor partials (zero torch.zeros / atomic_add)
+        if N % 4 == 0:
+            sk = min(4, K // GROUP_SIZE)
+            out = torch.empty((1, N), device=x_c.device, dtype=act_dtype)
+            partials = _get_partials_buf(x_c.device, sk, 1, N)
+            _compile_nt2_cute_m1(sk, b is not None, is_fp16)(
+                x_c, w_nt2.view(torch.int32), scales_t, zeros_adj_t,
+                b if b is not None else out[0], out, partials,
+            )
+            if sk > 1:
+                RED_BN = 512
+                _splitk_reduce_epilogue_kernel[(triton.cdiv(N, RED_BN), 1)](
+                    partials, b if b is not None else out, out,
+                    N, partials.stride(0), partials.stride(1), out.stride(0),
+                    SPLIT_K=sk, HAS_BIAS=(b is not None), BLOCK_N=RED_BN, IS_FP16=is_fp16,
+                    num_warps=4,
+                )
+            return out
 
     bm, bn, hk, nw, ns, sk = _select_nt2_tc_cfg(M, N, K)
     m_tiles = triton.cdiv(M, bm)
@@ -542,7 +688,7 @@ def _run_nt2_linear_2d(
 
 
 # =====================================================================
-# 4. CustomOp dla vLLM torch.compile + CUDA Graphs
+# 5. CustomOp dla vLLM torch.compile + CUDA Graphs
 # =====================================================================
 @torch.library.custom_op("qwen_hybrid::w4a16_nt2_linear", mutates_args=())
 def _w4a16_nt2_linear_op(
@@ -574,13 +720,17 @@ def w4a16_nt2_linear(
 
 
 def precompile_nt2_kernels(device: torch.device, is_fp16: bool) -> None:
-    """Prekompiluje wszystkie warianty NT2 (GEMV M=1, Decode, Prefill) poza CUDA Graphs."""
+    """Prekompiluje wszystkie warianty (CuTe DSL M=1 + Triton GEMV/TC/Prefill) poza CUDA Graphs."""
     act_dtype = torch.float16 if is_fp16 else torch.bfloat16
     _get_partials_buf(device, 6, 64, 16384)
+    for sk in (1, 4):
+        for hb in (False, True):
+            _compile_nt2_cute_m1(sk, hb, is_fp16)
+
     for N, K, ms in (
-        (2048, 1536, (1, 4, 8, 16, 24, 32, 64, 128, 256, 300, 512)),  # qkv, o_proj (EVEN_M True/False)
-        (1536, 8960, (1, 4, 8, 16, 24, 32, 64, 128, 256, 300, 512)),  # down_proj
-        (8960, 1536, (1, 4, 8, 16, 24, 32, 64, 128, 256, 300, 512)),  # gate_up
+        (2048, 1536, (1, 4, 8, 16, 24, 32, 64, 128, 256, 300, 512)),
+        (1536, 8960, (1, 4, 8, 16, 24, 32, 64, 128, 256, 300, 512)),
+        (8960, 1536, (1, 4, 8, 16, 24, 32, 64, 128, 256, 300, 512)),
     ):
         w = torch.zeros((K // 2, N), device=device, dtype=torch.uint8)
         st = torch.ones((K // GROUP_SIZE, N), device=device, dtype=torch.float16)

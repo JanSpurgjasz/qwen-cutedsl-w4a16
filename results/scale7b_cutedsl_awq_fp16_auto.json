@@ -8,59 +8,59 @@
   "measurements": [
     {
       "batch": 1,
-      "time_s": 2.4503,
-      "total_tok_s": 104.48,
-      "per_stream_tok_s": 104.48,
-      "step_ms": 9.571
+      "time_s": 2.1233,
+      "total_tok_s": 120.57,
+      "per_stream_tok_s": 120.57,
+      "step_ms": 8.294
     },
     {
       "batch": 4,
-      "time_s": 2.4439,
-      "total_tok_s": 419.01,
-      "per_stream_tok_s": 104.75,
-      "step_ms": 9.546
+      "time_s": 2.4461,
+      "total_tok_s": 418.62,
+      "per_stream_tok_s": 104.66,
+      "step_ms": 9.555
     },
     {
       "batch": 8,
-      "time_s": 2.7814,
-      "total_tok_s": 736.32,
-      "per_stream_tok_s": 92.04,
-      "step_ms": 10.865
+      "time_s": 2.5117,
+      "total_tok_s": 815.4,
+      "per_stream_tok_s": 101.92,
+      "step_ms": 9.811
     },
     {
       "batch": 16,
-      "time_s": 2.8867,
-      "total_tok_s": 1418.91,
-      "per_stream_tok_s": 88.68,
-      "step_ms": 11.276
+      "time_s": 2.5867,
+      "total_tok_s": 1583.47,
+      "per_stream_tok_s": 98.97,
+      "step_ms": 10.104
     },
     {
       "batch": 32,
-      "time_s": 2.9951,
-      "total_tok_s": 2735.13,
-      "per_stream_tok_s": 85.47,
-      "step_ms": 11.7
+      "time_s": 2.6694,
+      "total_tok_s": 3068.84,
+      "per_stream_tok_s": 95.9,
+      "step_ms": 10.427
     },
     {
       "batch": 64,
-      "time_s": 4.3641,
-      "total_tok_s": 3754.29,
-      "per_stream_tok_s": 58.66,
-      "step_ms": 17.047
+      "time_s": 4.065,
+      "total_tok_s": 4030.54,
+      "per_stream_tok_s": 62.98,
+      "step_ms": 15.879
     },
     {
       "batch": 128,
-      "time_s": 6.7819,
-      "total_tok_s": 4831.71,
-      "per_stream_tok_s": 37.75,
-      "step_ms": 26.492
+      "time_s": 6.2922,
+      "total_tok_s": 5207.76,
+      "per_stream_tok_s": 40.69,
+      "step_ms": 24.579
     },
     {
       "batch": 256,
-      "time_s": 12.4234,
-      "total_tok_s": 5275.19,
-      "per_stream_tok_s": 20.61,
-      "step_ms": 48.529
+      "time_s": 11.6397,
+      "total_tok_s": 5630.41,
+      "per_stream_tok_s": 21.99,
+      "step_ms": 45.467
     }
   ]
 }
