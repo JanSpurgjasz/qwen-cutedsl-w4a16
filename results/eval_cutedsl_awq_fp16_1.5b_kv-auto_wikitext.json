@@ -1,0 +1,28 @@
+{
+  "preset": "cutedsl_awq_fp16_1.5b",
+  "config": {
+    "model": "Qwen/Qwen2.5-1.5B-Instruct-AWQ",
+    "quantization": "cutedsl_awq",
+    "dtype": "float16"
+  },
+  "kv_dtype": "auto",
+  "chat_template": false,
+  "tasks": [
+    "wikitext"
+  ],
+  "limit": null,
+  "elapsed_s": 94.4,
+  "results": {
+    "wikitext": {
+      "name": "wikitext",
+      "alias": "wikitext",
+      "sample_len": 62,
+      "word_perplexity,none": 14.621837185610062,
+      "word_perplexity_stderr,none": "N/A",
+      "byte_perplexity,none": 1.6514338681639935,
+      "byte_perplexity_stderr,none": "N/A",
+      "bits_per_byte,none": 0.7237191979115769,
+      "bits_per_byte_stderr,none": "N/A"
+    }
+  }
+}

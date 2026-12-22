@@ -1,0 +1,26 @@
+{
+  "preset": "marlin_awq_1.5b",
+  "config": {
+    "model": "Qwen/Qwen2.5-1.5B-Instruct-AWQ",
+    "quantization": null,
+    "dtype": "float16"
+  },
+  "kv_dtype": "auto",
+  "chat_template": true,
+  "tasks": [
+    "gsm8k"
+  ],
+  "limit": null,
+  "elapsed_s": 185.3,
+  "results": {
+    "gsm8k": {
+      "name": "gsm8k",
+      "alias": "gsm8k",
+      "sample_len": 1319,
+      "exact_match,strict-match": 0.39727065959059893,
+      "exact_match_stderr,strict-match": 0.013478659652337802,
+      "exact_match,flexible-extract": 0.5284306292645944,
+      "exact_match_stderr,flexible-extract": 0.01375020207658442
+    }
+  }
+}

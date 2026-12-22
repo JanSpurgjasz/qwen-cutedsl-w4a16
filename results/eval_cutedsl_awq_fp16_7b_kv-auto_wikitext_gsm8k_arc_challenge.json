@@ -1,0 +1,48 @@
+{
+  "preset": "cutedsl_awq_fp16_7b",
+  "config": {
+    "model": "Qwen/Qwen2.5-7B-Instruct-AWQ",
+    "quantization": "cutedsl_awq",
+    "dtype": "float16"
+  },
+  "kv_dtype": "auto",
+  "chat_template": false,
+  "tasks": [
+    "wikitext",
+    "gsm8k",
+    "arc_challenge"
+  ],
+  "limit": null,
+  "elapsed_s": 621.0,
+  "results": {
+    "wikitext": {
+      "name": "wikitext",
+      "alias": "wikitext",
+      "sample_len": 62,
+      "word_perplexity,none": 10.583636602313687,
+      "word_perplexity_stderr,none": "N/A",
+      "byte_perplexity,none": 1.5545756176442715,
+      "byte_perplexity_stderr,none": "N/A",
+      "bits_per_byte,none": 0.636520793936678,
+      "bits_per_byte_stderr,none": "N/A"
+    },
+    "gsm8k": {
+      "name": "gsm8k",
+      "alias": "gsm8k",
+      "sample_len": 1319,
+      "exact_match,strict-match": 0.7589082638362395,
+      "exact_match_stderr,strict-match": 0.011782246325099725,
+      "exact_match,flexible-extract": 0.8074298711144806,
+      "exact_match_stderr,flexible-extract": 0.010861483868509918
+    },
+    "arc_challenge": {
+      "name": "arc_challenge",
+      "alias": "arc_challenge",
+      "sample_len": 1172,
+      "acc,none": 0.5179180887372014,
+      "acc_stderr,none": 0.014602005585490881,
+      "acc_norm,none": 0.5443686006825939,
+      "acc_norm_stderr,none": 0.014553749939306847
+    }
+  }
+}

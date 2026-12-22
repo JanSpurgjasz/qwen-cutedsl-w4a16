@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+*.bak
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.env
+.env.*
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+*.ncu-rep*
+*.nsys-rep*
+results/*.tmp

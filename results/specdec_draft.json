@@ -1,0 +1,18 @@
+{
+  "mode": "draft",
+  "num_spec": 5,
+  "tasks": {
+    "general": {
+      "tokens": 256,
+      "time_s": 1.2904,
+      "tok_s": 198.4,
+      "preview": "FlashAttention\u662f\u4e00\u79cd\u6df1\u5ea6\u5b66\u4e60\u6a21\u578b\uff0c\u5b83\u901a\u8fc7\u4f7f\u7528SRAM (\u9759\u6001\u968f\u673a\u5b58)\u6765\u51cf\u5c11HBM (\u9ad8\u901f\u7f13\u5b58\u5185\u5b58)\u7684\u8bfb\u53d6\u9700\u6c42\u3002SRAM\u662f\u4e00\u79cd\u4e13\u95e8\u8bbe\u8ba1\u7528\u4e8e\u9ad8\u901f\u8bfb\u53d6\u548c\u5199\u5165\u6570\u636e\u7684\u5b58\u50a8\u5668\u3002SRAM\u7684\u8fd9\u79cd\u7279\u6027\u4f7f\u5176\u6210\u4e3aFlashAttention\u6a21\u578b\u4e2d\u7684"
+    },
+    "code_edit": {
+      "tokens": 256,
+      "time_s": 1.0825,
+      "tok_s": 236.5,
+      "preview": "```python import json import torch import torch  def run_benchmark(fn, iters=100, warmup=10):     for _ in range(warmup)"
+    }
+  }
+}

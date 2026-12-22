@@ -1,0 +1,26 @@
+{
+  "preset": "cutedsl_awq_fp16_1.5b",
+  "config": {
+    "model": "Qwen/Qwen2.5-1.5B-Instruct-AWQ",
+    "quantization": "cutedsl_awq",
+    "dtype": "float16"
+  },
+  "kv_dtype": "auto",
+  "chat_template": true,
+  "tasks": [
+    "gsm8k"
+  ],
+  "limit": null,
+  "elapsed_s": 176.9,
+  "results": {
+    "gsm8k": {
+      "name": "gsm8k",
+      "alias": "gsm8k",
+      "sample_len": 1319,
+      "exact_match,strict-match": 0.4025777103866566,
+      "exact_match_stderr,strict-match": 0.013508523063663428,
+      "exact_match,flexible-extract": 0.5322213798332069,
+      "exact_match_stderr,flexible-extract": 0.013743857303073793
+    }
+  }
+}

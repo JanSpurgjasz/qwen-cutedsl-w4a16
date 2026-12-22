@@ -1,0 +1,38 @@
+{
+  "preset": "cutedsl_awq_fp16_1.5b",
+  "config": {
+    "model": "Qwen/Qwen2.5-1.5B-Instruct-AWQ",
+    "quantization": "cutedsl_awq",
+    "dtype": "float16"
+  },
+  "kv_dtype": "auto",
+  "chat_template": false,
+  "tasks": [
+    "wikitext",
+    "gsm8k"
+  ],
+  "limit": null,
+  "elapsed_s": 170.8,
+  "results": {
+    "wikitext": {
+      "name": "wikitext",
+      "alias": "wikitext",
+      "sample_len": 62,
+      "word_perplexity,none": 14.621847235639532,
+      "word_perplexity_stderr,none": "N/A",
+      "byte_perplexity,none": 1.6514340804296204,
+      "byte_perplexity_stderr,none": "N/A",
+      "bits_per_byte,none": 0.7237193833471268,
+      "bits_per_byte_stderr,none": "N/A"
+    },
+    "gsm8k": {
+      "name": "gsm8k",
+      "alias": "gsm8k",
+      "sample_len": 1319,
+      "exact_match,strict-match": 0.489764973464746,
+      "exact_match_stderr,strict-match": 0.013769598923012395,
+      "exact_match,flexible-extract": 0.4973464746019712,
+      "exact_match_stderr,flexible-extract": 0.013772290768858166
+    }
+  }
+}

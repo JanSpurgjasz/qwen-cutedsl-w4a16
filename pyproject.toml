@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qwen-cutedsl-plugin"
+version = "0.1.0"
+description = "Hybrid CuTe DSL + Triton W4A16/AWQ linear backend plugin for vLLM on Ada Lovelace (SM 8.9)"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+
+[project.entry-points."vllm.general_plugins"]
+cutedsl_w4a16 = "vllm_plugin.cutedsl_w4a16:register"
+
+[tool.setuptools.packages.find]
+include = ["cutedsl_ops*", "triton_ops*", "vllm_plugin*"]

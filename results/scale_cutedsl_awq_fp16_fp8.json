@@ -1,0 +1,80 @@
+{
+  "backend": "cutedsl_awq_fp16",
+  "model": "Qwen/Qwen2.5-1.5B-Instruct-AWQ",
+  "dtype": "float16",
+  "kv_cache_dtype": "fp8",
+  "out_tokens": 256,
+  "gpu": "NVIDIA GeForce RTX 4070 Ti SUPER",
+  "measurements": [
+    {
+      "batch": 1,
+      "time_s": 0.831,
+      "total_tok_s": 308.06,
+      "per_stream_tok_s": 308.06,
+      "step_ms": 3.246
+    },
+    {
+      "batch": 4,
+      "time_s": 0.8954,
+      "total_tok_s": 1143.57,
+      "per_stream_tok_s": 285.89,
+      "step_ms": 3.498
+    },
+    {
+      "batch": 8,
+      "time_s": 0.8514,
+      "total_tok_s": 2405.56,
+      "per_stream_tok_s": 300.7,
+      "step_ms": 3.326
+    },
+    {
+      "batch": 16,
+      "time_s": 0.8688,
+      "total_tok_s": 4714.51,
+      "per_stream_tok_s": 294.66,
+      "step_ms": 3.394
+    },
+    {
+      "batch": 32,
+      "time_s": 1.0212,
+      "total_tok_s": 8021.91,
+      "per_stream_tok_s": 250.68,
+      "step_ms": 3.989
+    },
+    {
+      "batch": 64,
+      "time_s": 1.5746,
+      "total_tok_s": 10405.16,
+      "per_stream_tok_s": 162.58,
+      "step_ms": 6.151
+    },
+    {
+      "batch": 128,
+      "time_s": 2.5855,
+      "total_tok_s": 12673.59,
+      "per_stream_tok_s": 99.01,
+      "step_ms": 10.1
+    },
+    {
+      "batch": 256,
+      "time_s": 4.5324,
+      "total_tok_s": 14459.52,
+      "per_stream_tok_s": 56.48,
+      "step_ms": 17.705
+    },
+    {
+      "batch": 384,
+      "time_s": 6.2953,
+      "total_tok_s": 15615.47,
+      "per_stream_tok_s": 40.67,
+      "step_ms": 24.591
+    },
+    {
+      "batch": 512,
+      "time_s": 7.6379,
+      "total_tok_s": 17160.66,
+      "per_stream_tok_s": 33.52,
+      "step_ms": 29.836
+    }
+  ]
+}

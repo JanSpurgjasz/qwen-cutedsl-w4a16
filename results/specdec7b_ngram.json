@@ -1,0 +1,19 @@
+{
+  "model": "Qwen2.5-7B-Instruct-AWQ",
+  "mode": "ngram",
+  "num_spec": 5,
+  "tasks": {
+    "general": {
+      "tokens": 256,
+      "time_s": 2.9938,
+      "tok_s": 85.5,
+      "preview": "FlashAttention is a technique designed to optimize the performance of self-attention mechanisms in transformer models, p"
+    },
+    "code_edit": {
+      "tokens": 256,
+      "time_s": 2.2119,
+      "tok_s": 115.7,
+      "preview": "Certainly! Below is the refactored Python CUDA benchmark script with JSON logging and type hints:  ```python import time"
+    }
+  }
+}
