@@ -1,6 +1,6 @@
 # qwen-cutedsl-w4a16
 
-Custom **CuTe DSL + Triton + inline PTX** W4A16 (INT4 weights, FP16 activations, `group_size=128`) inference backend and drop-in **vLLM V1 quantization plugin** (`--quantization cutedsl_awq`) targeting **NVIDIA Ada Lovelace (SM 8.9)** — benchmarked on **Qwen2.5-7B-Instruct-AWQ** (RTX 4070 Ti Super, 16 GB).
+Custom **CuTe DSL + Triton + inline PTX** W4A16 (INT4 weights, FP16 activations, `group_size=128`) inference backend and drop-in **vLLM V1 quantization plugin** (`--quantization cutedsl_awq`) targeting **NVIDIA Ada Lovelace (SM 8.9)** — benchmarked on **Qwen2.5-7B-Instruct-AWQ** and **Qwen2.5-1.5B-Instruct-AWQ** (RTX 4070 Ti Super, 16 GB).
 
 Outperforms vLLM's default **AWQ-Marlin** backend by up to **1.43× on end-to-end prefill**, **1.67× on cold Pareto throughput (`B=64`)**, and **1.18× on prefix-cached serving (`18,842 tok/s`)**, while cutting peak activation VRAM by **46%** (`1.05 GiB → 0.57 GiB`) and maintaining **zero accuracy loss** across WikiText, GSM8K, ARC-Challenge, and GPQA-Diamond.
 
@@ -72,9 +72,27 @@ Measured end-to-end in **vLLM V1** (`v0.35.0`, FP16, `torch.compile` + FULL/PIEC
 
 ---
 
+## Kernel-Level & Multi-Model Scaling (Qwen2.5-1.5B & 7B)
+
+Detailed kernel-level comparisons and end-to-end scaling across both **Qwen2.5-7B-Instruct-AWQ** and **Qwen2.5-1.5B-Instruct-AWQ**:
+
+### Qwen2.5-7B — Layer Speedup Ratio & End-to-End TTFT Scaling
+
+![Qwen2.5-7B Benchmark and Speedup Ratio](assets/benchmark_7b_and_ratio.png)
+
+![Qwen2.5-7B End-to-End TTFT Scaling](assets/benchmark_ttft_e2e_7b.png)
+
+### Qwen2.5-1.5B — Throughput & Latency Scaling
+
+![Qwen2.5-1.5B Benchmark](assets/benchmark_1_5b.png)
+
+---
+
 ## Accuracy & Quality Parity (`lm-eval` + `pytest`)
 
 All kernels are verified against FP32 reference dequantization within **`rtol=1e-3, atol=1e-3`** across `206/206` unit tests (`tests/test_w4a16.py`), including non-divisible `M` (`1, 5, 9, 17, 33, 65, 513`) and non-divisible intermediate dimensions.
+
+![Quality Ablation Across Quantization Backends](assets/quality_ablation.png)
 
 | Model | Benchmark | AWQ-Marlin (vLLM) | **CuTeDSL-AWQ (`NT2 + Fused SwiGLU`)** | Delta |
 | :--- | :--- | :---: | :---: | :---: |
@@ -173,7 +191,7 @@ benchmark/
   bench_pareto_7b.py    # Pareto Cold & Prefix-Cached benchmark + Matplotlib charts
   record_demo_gif.py    # Live vLLM AsyncLLMEngine 1:1 streaming GIF recorder
   run_lm_eval.py        # lm-eval accuracy harness
-assets/                 # Pareto plots, Prefill/TTFT charts, and live streaming GIF
+assets/                 # Streaming GIF, Pareto frontier, Prefill/TTFT, 1.5B/7B scaling & quality plots
 results/                # Raw JSON metrics from all benchmark & evaluation runs
 ```
 
