@@ -24,6 +24,7 @@ def main():
     parser.add_argument("--chat-template", action="store_true", help="Użyj apply_chat_template + fewshot_as_multiturn (nie dla wikitext)")
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--max-len", type=int, default=2048)
+    parser.add_argument("--batch-size", type=str, default="auto")
     args = parser.parse_args()
 
     cfg = PRESETS[args.preset]
@@ -54,7 +55,7 @@ def main():
         model="vllm",
         model_args=model_args,
         tasks=tasks,
-        batch_size="auto",
+        batch_size=int(args.batch_size) if args.batch_size.isdigit() else args.batch_size,
         limit=args.limit,
         confirm_run_unsafe_code=False,
         **eval_kwargs,

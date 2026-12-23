@@ -1,0 +1,1061 @@
+{
+  "mode": "marlin",
+  "prompt_tokens": 3584,
+  "output_tokens": 210,
+  "ttft_s": 0.6538,
+  "total_s": 2.5071,
+  "decode_tok_s": 112.8,
+  "e2e_tok_s": 83.8,
+  "events": [
+    {
+      "t": 0.6538,
+      "text": " W",
+      "tok": 1
+    },
+    {
+      "t": 0.6619,
+      "text": " W_nt",
+      "tok": 2
+    },
+    {
+      "t": 0.6706,
+      "text": " W_nt2",
+      "tok": 3
+    },
+    {
+      "t": 0.6795,
+      "text": " W_nt2 layout",
+      "tok": 4
+    },
+    {
+      "t": 0.6892,
+      "text": " W_nt2 layout:\n",
+      "tok": 5
+    },
+    {
+      "t": 0.6974,
+      "text": " W_nt2 layout:\n-",
+      "tok": 6
+    },
+    {
+      "t": 0.7059,
+      "text": " W_nt2 layout:\n- Stores",
+      "tok": 7
+    },
+    {
+      "t": 0.7155,
+      "text": " W_nt2 layout:\n- Stores INT",
+      "tok": 8
+    },
+    {
+      "t": 0.7233,
+      "text": " W_nt2 layout:\n- Stores INT4",
+      "tok": 9
+    },
+    {
+      "t": 0.7333,
+      "text": " W_nt2 layout:\n- Stores INT4 weights",
+      "tok": 10
+    },
+    {
+      "t": 0.7417,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in",
+      "tok": 11
+    },
+    {
+      "t": 0.7505,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a",
+      "tok": 12
+    },
+    {
+      "t": 0.7604,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [",
+      "tok": 13
+    },
+    {
+      "t": 0.7691,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K",
+      "tok": 14
+    },
+    {
+      "t": 0.7782,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K //",
+      "tok": 15
+    },
+    {
+      "t": 0.7868,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // ",
+      "tok": 16
+    },
+    {
+      "t": 0.7953,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2",
+      "tok": 17
+    },
+    {
+      "t": 0.8043,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2,",
+      "tok": 18
+    },
+    {
+      "t": 0.8146,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N",
+      "tok": 19
+    },
+    {
+      "t": 0.8226,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N]",
+      "tok": 20
+    },
+    {
+      "t": 0.8313,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint",
+      "tok": 21
+    },
+    {
+      "t": 0.8407,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8",
+      "tok": 22
+    },
+    {
+      "t": 0.849,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format",
+      "tok": 23
+    },
+    {
+      "t": 0.8593,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format,",
+      "tok": 24
+    },
+    {
+      "t": 0.8675,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where",
+      "tok": 25
+    },
+    {
+      "t": 0.876,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each",
+      "tok": 26
+    },
+    {
+      "t": 0.885,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte",
+      "tok": 27
+    },
+    {
+      "t": 0.8942,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs",
+      "tok": 28
+    },
+    {
+      "t": 0.9031,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two",
+      "tok": 29
+    },
+    {
+      "t": 0.9115,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K",
+      "tok": 30
+    },
+    {
+      "t": 0.92,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-str",
+      "tok": 31
+    },
+    {
+      "t": 0.9295,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided",
+      "tok": 32
+    },
+    {
+      "t": 0.938,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nib",
+      "tok": 33
+    },
+    {
+      "t": 0.9478,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles",
+      "tok": 34
+    },
+    {
+      "t": 0.9562,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (",
+      "tok": 35
+    },
+    {
+      "t": 0.9653,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k",
+      "tok": 36
+    },
+    {
+      "t": 0.9736,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and",
+      "tok": 37
+    },
+    {
+      "t": 0.9832,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k",
+      "tok": 38
+    },
+    {
+      "t": 0.9921,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+",
+      "tok": 39
+    },
+    {
+      "t": 1.0006,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+6",
+      "tok": 40
+    },
+    {
+      "t": 1.0094,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64",
+      "tok": 41
+    },
+    {
+      "t": 1.0177,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64),",
+      "tok": 42
+    },
+    {
+      "t": 1.0278,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing",
+      "tok": 43
+    },
+    {
+      "t": 1.0361,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a",
+      "tok": 44
+    },
+    {
+      "t": 1.0447,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single",
+      "tok": 45
+    },
+    {
+      "t": 1.054,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single ",
+      "tok": 46
+    },
+    {
+      "t": 1.0633,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 1",
+      "tok": 47
+    },
+    {
+      "t": 1.0716,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 12",
+      "tok": 48
+    },
+    {
+      "t": 1.0801,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128",
+      "tok": 49
+    },
+    {
+      "t": 1.0887,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit",
+      "tok": 50
+    },
+    {
+      "t": 1.0976,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit co",
+      "tok": 51
+    },
+    {
+      "t": 1.1075,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coales",
+      "tok": 52
+    },
+    {
+      "t": 1.116,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced",
+      "tok": 53
+    },
+    {
+      "t": 1.1245,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load",
+      "tok": 54
+    },
+    {
+      "t": 1.1331,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to",
+      "tok": 55
+    },
+    {
+      "t": 1.1422,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed",
+      "tok": 56
+    },
+    {
+      "t": 1.1513,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor",
+      "tok": 57
+    },
+    {
+      "t": 1.1598,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core",
+      "tok": 58
+    },
+    {
+      "t": 1.1685,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA",
+      "tok": 59
+    },
+    {
+      "t": 1.1783,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without",
+      "tok": 60
+    },
+    {
+      "t": 1.186,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without trans",
+      "tok": 61
+    },
+    {
+      "t": 1.1956,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing",
+      "tok": 62
+    },
+    {
+      "t": 1.204,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\n",
+      "tok": 63
+    },
+    {
+      "t": 1.2131,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline",
+      "tok": 64
+    },
+    {
+      "t": 1.2215,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PT",
+      "tok": 65
+    },
+    {
+      "t": 1.2315,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX",
+      "tok": 66
+    },
+    {
+      "t": 1.2399,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX l",
+      "tok": 67
+    },
+    {
+      "t": 1.2497,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop",
+      "tok": 68
+    },
+    {
+      "t": 1.2579,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3",
+      "tok": 69
+    },
+    {
+      "t": 1.2667,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 de",
+      "tok": 70
+    },
+    {
+      "t": 1.2767,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequant",
+      "tok": 71
+    },
+    {
+      "t": 1.285,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization",
+      "tok": 72
+    },
+    {
+      "t": 1.2936,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n",
+      "tok": 73
+    },
+    {
+      "t": 1.3027,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n-",
+      "tok": 74
+    },
+    {
+      "t": 1.3109,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses",
+      "tok": 75
+    },
+    {
+      "t": 1.3205,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline",
+      "tok": 76
+    },
+    {
+      "t": 1.3289,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PT",
+      "tok": 77
+    },
+    {
+      "t": 1.3375,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX",
+      "tok": 78
+    },
+    {
+      "t": 1.3465,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX l",
+      "tok": 79
+    },
+    {
+      "t": 1.3549,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop",
+      "tok": 80
+    },
+    {
+      "t": 1.3648,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3",
+      "tok": 81
+    },
+    {
+      "t": 1.3732,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b",
+      "tok": 82
+    },
+    {
+      "t": 1.3822,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b3",
+      "tok": 83
+    },
+    {
+      "t": 1.3909,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32",
+      "tok": 84
+    },
+    {
+      "t": 1.4003,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (",
+      "tok": 85
+    },
+    {
+      "t": 1.4087,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0",
+      "tok": 86
+    },
+    {
+      "t": 1.4175,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA",
+      "tok": 87
+    },
+    {
+      "t": 1.4261,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA)",
+      "tok": 88
+    },
+    {
+      "t": 1.4349,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with",
+      "tok": 89
+    },
+    {
+      "t": 1.444,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific",
+      "tok": 90
+    },
+    {
+      "t": 1.4525,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks",
+      "tok": 91
+    },
+    {
+      "t": 1.4613,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (",
+      "tok": 92
+    },
+    {
+      "t": 1.4703,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0",
+      "tok": 93
+    },
+    {
+      "t": 1.4798,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x",
+      "tok": 94
+    },
+    {
+      "t": 1.488,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x0",
+      "tok": 95
+    },
+    {
+      "t": 1.4966,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03",
+      "tok": 96
+    },
+    {
+      "t": 1.5052,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C",
+      "tok": 97
+    },
+    {
+      "t": 1.5142,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C0",
+      "tok": 98
+    },
+    {
+      "t": 1.5241,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C00",
+      "tok": 99
+    },
+    {
+      "t": 1.5324,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003",
+      "tok": 100
+    },
+    {
+      "t": 1.541,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C",
+      "tok": 101
+    },
+    {
+      "t": 1.5498,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0",
+      "tok": 102
+    },
+    {
+      "t": 1.5582,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/",
+      "tok": 103
+    },
+    {
+      "t": 1.5678,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0",
+      "tok": 104
+    },
+    {
+      "t": 1.5763,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x",
+      "tok": 105
+    },
+    {
+      "t": 1.5848,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4",
+      "tok": 106
+    },
+    {
+      "t": 1.5936,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C",
+      "tok": 107
+    },
+    {
+      "t": 1.6024,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C0",
+      "tok": 108
+    },
+    {
+      "t": 1.6121,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C00",
+      "tok": 109
+    },
+    {
+      "t": 1.6206,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004",
+      "tok": 110
+    },
+    {
+      "t": 1.6292,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C",
+      "tok": 111
+    },
+    {
+      "t": 1.6381,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C0",
+      "tok": 112
+    },
+    {
+      "t": 1.6472,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00",
+      "tok": 113
+    },
+    {
+      "t": 1.6563,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00)",
+      "tok": 114
+    },
+    {
+      "t": 1.6645,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to",
+      "tok": 115
+    },
+    {
+      "t": 1.6739,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform",
+      "tok": 116
+    },
+    {
+      "t": 1.682,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit",
+      "tok": 117
+    },
+    {
+      "t": 1.6921,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-ex",
+      "tok": 118
+    },
+    {
+      "t": 1.7012,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact",
+      "tok": 119
+    },
+    {
+      "t": 1.7095,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register",
+      "tok": 120
+    },
+    {
+      "t": 1.7183,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register de",
+      "tok": 121
+    },
+    {
+      "t": 1.7279,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequant",
+      "tok": 122
+    },
+    {
+      "t": 1.7362,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization",
+      "tok": 123
+    },
+    {
+      "t": 1.7451,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization,",
+      "tok": 124
+    },
+    {
+      "t": 1.7539,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpack",
+      "tok": 125
+    },
+    {
+      "t": 1.7639,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking",
+      "tok": 126
+    },
+    {
+      "t": 1.7723,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT",
+      "tok": 127
+    },
+    {
+      "t": 1.7807,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4",
+      "tok": 128
+    },
+    {
+      "t": 1.7906,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 ->",
+      "tok": 129
+    },
+    {
+      "t": 1.7992,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP",
+      "tok": 130
+    },
+    {
+      "t": 1.8081,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP1",
+      "tok": 131
+    },
+    {
+      "t": 1.8176,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16",
+      "tok": 132
+    },
+    {
+      "t": 1.826,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly",
+      "tok": 133
+    },
+    {
+      "t": 1.8346,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside",
+      "tok": 134
+    },
+    {
+      "t": 1.8441,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers",
+      "tok": 135
+    },
+    {
+      "t": 1.852,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with",
+      "tok": 136
+    },
+    {
+      "t": 1.8617,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero",
+      "tok": 137
+    },
+    {
+      "t": 1.8701,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SM",
+      "tok": 138
+    },
+    {
+      "t": 1.8791,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM",
+      "tok": 139
+    },
+    {
+      "t": 1.8875,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM round",
+      "tok": 140
+    },
+    {
+      "t": 1.8975,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip",
+      "tok": 141
+    },
+    {
+      "t": 1.9057,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\n",
+      "tok": 142
+    },
+    {
+      "t": 1.9142,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nF",
+      "tok": 143
+    },
+    {
+      "t": 1.9227,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused",
+      "tok": 144
+    },
+    {
+      "t": 1.9314,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused Sw",
+      "tok": 145
+    },
+    {
+      "t": 1.9413,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused Swi",
+      "tok": 146
+    },
+    {
+      "t": 1.9498,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGL",
+      "tok": 147
+    },
+    {
+      "t": 1.9583,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU",
+      "tok": 148
+    },
+    {
+      "t": 1.9671,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VR",
+      "tok": 149
+    },
+    {
+      "t": 1.9756,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM",
+      "tok": 150
+    },
+    {
+      "t": 1.9856,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/b",
+      "tok": 151
+    },
+    {
+      "t": 1.9938,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/band",
+      "tok": 152
+    },
+    {
+      "t": 2.0026,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth",
+      "tok": 153
+    },
+    {
+      "t": 2.0115,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains",
+      "tok": 154
+    },
+    {
+      "t": 2.0202,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n",
+      "tok": 155
+    },
+    {
+      "t": 2.0298,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n-",
+      "tok": 156
+    },
+    {
+      "t": 2.0382,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Elim",
+      "tok": 157
+    },
+    {
+      "t": 2.0467,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Elimin",
+      "tok": 158
+    },
+    {
+      "t": 2.0557,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates",
+      "tok": 159
+    },
+    {
+      "t": 2.0654,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the",
+      "tok": 160
+    },
+    {
+      "t": 2.0735,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [",
+      "tok": 161
+    },
+    {
+      "t": 2.0822,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M",
+      "tok": 162
+    },
+    {
+      "t": 2.0914,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M,",
+      "tok": 163
+    },
+    {
+      "t": 2.1004,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, ",
+      "tok": 164
+    },
+    {
+      "t": 2.1099,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2",
+      "tok": 165
+    },
+    {
+      "t": 2.1184,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*",
+      "tok": 166
+    },
+    {
+      "t": 2.1269,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*inter",
+      "tok": 167
+    },
+    {
+      "t": 2.136,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*intermediate",
+      "tok": 168
+    },
+    {
+      "t": 2.1456,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*intermediate]",
+      "tok": 169
+    },
+    {
+      "t": 2.1539,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*intermediate] intermediate",
+      "tok": 170
+    },
+    {
+      "t": 2.1624,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*intermediate] intermediate buffer",
+      "tok": 171
+    },
+    {
+      "t": 2.1709,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*intermediate] intermediate buffer,",
+      "tok": 172
+    },
+    {
+      "t": 2.1806,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*intermediate] intermediate buffer, reducing",
+      "tok": 173
+    },
+    {
+      "t": 2.19,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*intermediate] intermediate buffer, reducing peak",
+      "tok": 174
+    },
+    {
+      "t": 2.1984,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*intermediate] intermediate buffer, reducing peak activation",
+      "tok": 175
+    },
+    {
+      "t": 2.207,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*intermediate] intermediate buffer, reducing peak activation VR",
+      "tok": 176
+    },
+    {
+      "t": 2.2155,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*intermediate] intermediate buffer, reducing peak activation VRAM",
+      "tok": 177
+    },
+    {
+      "t": 2.2245,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*intermediate] intermediate buffer, reducing peak activation VRAM by",
+      "tok": 178
+    },
+    {
+      "t": 2.2339,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*intermediate] intermediate buffer, reducing peak activation VRAM by ~",
+      "tok": 179
+    },
+    {
+      "t": 2.2422,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*intermediate] intermediate buffer, reducing peak activation VRAM by ~4",
+      "tok": 180
+    },
+    {
+      "t": 2.2508,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*intermediate] intermediate buffer, reducing peak activation VRAM by ~46",
+      "tok": 181
+    },
+    {
+      "t": 2.2594,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*intermediate] intermediate buffer, reducing peak activation VRAM by ~46%",
+      "tok": 182
+    },
+    {
+      "t": 2.2683,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*intermediate] intermediate buffer, reducing peak activation VRAM by ~46% and",
+      "tok": 183
+    },
+    {
+      "t": 2.2781,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*intermediate] intermediate buffer, reducing peak activation VRAM by ~46% and cutting",
+      "tok": 184
+    },
+    {
+      "t": 2.2866,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*intermediate] intermediate buffer, reducing peak activation VRAM by ~46% and cutting down",
+      "tok": 185
+    },
+    {
+      "t": 2.2951,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*intermediate] intermediate buffer, reducing peak activation VRAM by ~46% and cutting down on",
+      "tok": 186
+    },
+    {
+      "t": 2.3041,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*intermediate] intermediate buffer, reducing peak activation VRAM by ~46% and cutting down on bandwidth",
+      "tok": 187
+    },
+    {
+      "t": 2.3126,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*intermediate] intermediate buffer, reducing peak activation VRAM by ~46% and cutting down on bandwidth usage",
+      "tok": 188
+    },
+    {
+      "t": 2.322,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*intermediate] intermediate buffer, reducing peak activation VRAM by ~46% and cutting down on bandwidth usage,",
+      "tok": 189
+    },
+    {
+      "t": 2.3305,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*intermediate] intermediate buffer, reducing peak activation VRAM by ~46% and cutting down on bandwidth usage, leading",
+      "tok": 190
+    },
+    {
+      "t": 2.3393,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*intermediate] intermediate buffer, reducing peak activation VRAM by ~46% and cutting down on bandwidth usage, leading to",
+      "tok": 191
+    },
+    {
+      "t": 2.348,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*intermediate] intermediate buffer, reducing peak activation VRAM by ~46% and cutting down on bandwidth usage, leading to more",
+      "tok": 192
+    },
+    {
+      "t": 2.3566,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*intermediate] intermediate buffer, reducing peak activation VRAM by ~46% and cutting down on bandwidth usage, leading to more efficient",
+      "tok": 193
+    },
+    {
+      "t": 2.3664,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*intermediate] intermediate buffer, reducing peak activation VRAM by ~46% and cutting down on bandwidth usage, leading to more efficient memory",
+      "tok": 194
+    },
+    {
+      "t": 2.375,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*intermediate] intermediate buffer, reducing peak activation VRAM by ~46% and cutting down on bandwidth usage, leading to more efficient memory access",
+      "tok": 195
+    },
+    {
+      "t": 2.3836,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*intermediate] intermediate buffer, reducing peak activation VRAM by ~46% and cutting down on bandwidth usage, leading to more efficient memory access and",
+      "tok": 196
+    },
+    {
+      "t": 2.3921,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*intermediate] intermediate buffer, reducing peak activation VRAM by ~46% and cutting down on bandwidth usage, leading to more efficient memory access and reduced",
+      "tok": 197
+    },
+    {
+      "t": 2.4022,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*intermediate] intermediate buffer, reducing peak activation VRAM by ~46% and cutting down on bandwidth usage, leading to more efficient memory access and reduced VR",
+      "tok": 198
+    },
+    {
+      "t": 2.4106,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*intermediate] intermediate buffer, reducing peak activation VRAM by ~46% and cutting down on bandwidth usage, leading to more efficient memory access and reduced VRAM",
+      "tok": 199
+    },
+    {
+      "t": 2.419,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*intermediate] intermediate buffer, reducing peak activation VRAM by ~46% and cutting down on bandwidth usage, leading to more efficient memory access and reduced VRAM requirements",
+      "tok": 200
+    },
+    {
+      "t": 2.4277,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*intermediate] intermediate buffer, reducing peak activation VRAM by ~46% and cutting down on bandwidth usage, leading to more efficient memory access and reduced VRAM requirements.\n\n",
+      "tok": 201
+    },
+    {
+      "t": 2.4374,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*intermediate] intermediate buffer, reducing peak activation VRAM by ~46% and cutting down on bandwidth usage, leading to more efficient memory access and reduced VRAM requirements.\n\nHy",
+      "tok": 202
+    },
+    {
+      "t": 2.4459,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*intermediate] intermediate buffer, reducing peak activation VRAM by ~46% and cutting down on bandwidth usage, leading to more efficient memory access and reduced VRAM requirements.\n\nHybrid",
+      "tok": 203
+    },
+    {
+      "t": 2.4543,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*intermediate] intermediate buffer, reducing peak activation VRAM by ~46% and cutting down on bandwidth usage, leading to more efficient memory access and reduced VRAM requirements.\n\nHybrid routing",
+      "tok": 204
+    },
+    {
+      "t": 2.4629,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*intermediate] intermediate buffer, reducing peak activation VRAM by ~46% and cutting down on bandwidth usage, leading to more efficient memory access and reduced VRAM requirements.\n\nHybrid routing benefits",
+      "tok": 205
+    },
+    {
+      "t": 2.4719,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*intermediate] intermediate buffer, reducing peak activation VRAM by ~46% and cutting down on bandwidth usage, leading to more efficient memory access and reduced VRAM requirements.\n\nHybrid routing benefits:\n",
+      "tok": 206
+    },
+    {
+      "t": 2.4818,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*intermediate] intermediate buffer, reducing peak activation VRAM by ~46% and cutting down on bandwidth usage, leading to more efficient memory access and reduced VRAM requirements.\n\nHybrid routing benefits:\n-",
+      "tok": 207
+    },
+    {
+      "t": 2.4901,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*intermediate] intermediate buffer, reducing peak activation VRAM by ~46% and cutting down on bandwidth usage, leading to more efficient memory access and reduced VRAM requirements.\n\nHybrid routing benefits:\n- Dynam",
+      "tok": 208
+    },
+    {
+      "t": 2.4986,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*intermediate] intermediate buffer, reducing peak activation VRAM by ~46% and cutting down on bandwidth usage, leading to more efficient memory access and reduced VRAM requirements.\n\nHybrid routing benefits:\n- Dynamically",
+      "tok": 209
+    },
+    {
+      "t": 2.5071,
+      "text": " W_nt2 layout:\n- Stores INT4 weights in a [K // 2, N] uint8 format, where each byte packs two K-strided nibbles (k and k+64), allowing a single 128-bit coalesced load to feed Tensor Core MMA without transposing.\n\nInline PTX lop3 dequantization:\n- Uses inline PTX lop3.b32 (0xEA) with specific masks (0x03C003C0/0x4C004C00) to perform bit-exact register dequantization, unpacking INT4 -> FP16 directly inside registers with zero SMEM roundtrip.\n\nFused SwiGLU VRAM/bandwidth gains:\n- Eliminates the [M, 2*intermediate] intermediate buffer, reducing peak activation VRAM by ~46% and cutting down on bandwidth usage, leading to more efficient memory access and reduced VRAM requirements.\n\nHybrid routing benefits:\n- Dynamically routes",
+      "tok": 210
+    }
+  ]
+}

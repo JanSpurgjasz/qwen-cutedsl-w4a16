@@ -1,4 +1,5 @@
 import os
+import types
 import torch
 import torch.nn as nn
 import triton
@@ -28,6 +29,7 @@ from cutedsl_ops.w4a16_tc_gemm import triton_w4a16_tc_gemm_fast
 from cutedsl_ops.w4a16_nt2 import (
     precompile_nt2_kernels,
     repack_awq_to_nt2,
+    w4a16_nt2_fused_swiglu,
     w4a16_nt2_linear,
 )
 
@@ -359,6 +361,7 @@ class CuTeDSLAWQConfig(QuantizationConfig):
         self.version = version.lower()
         self.pack_factor = 32 // bits
         self.modules_to_not_convert = modules_to_not_convert or []
+        _install_swiglu_hook()
 
     def get_name(self) -> str:
         return "cutedsl_awq"
@@ -407,6 +410,70 @@ class CuTeDSLAWQConfig(QuantizationConfig):
         return None
 
 
+
+_SWIGLU_HOOK_INSTALLED = False
+_SWIGLU_LOGGED_COUNT = 0
+
+
+def _install_swiglu_hook() -> None:
+    global _SWIGLU_HOOK_INSTALLED
+    if _SWIGLU_HOOK_INSTALLED:
+        return
+    if os.environ.get("CUTEDSL_FUSE_SWIGLU", os.environ.get("VLLM_CUTEDSL_FUSE_SWIGLU", "1")) != "1":
+        return
+    try:
+        from vllm.model_executor.layers.activation import SiluAndMul
+        from vllm.model_executor.models.transformers.fusers.glu import GLUFuser
+    except Exception as e:
+        print(f"[cutedsl_awq] Pominięto hook Fused SwiGLU: {e}")
+        return
+
+    orig_fuse = GLUFuser.fuse
+
+    def _patched_fuse(self, module, prefix, vllm_config):
+        global _SWIGLU_LOGGED_COUNT
+        fused = orig_fuse(self, module, prefix, vllm_config)
+        quant_cfg = getattr(vllm_config, "quant_config", None)
+        if not isinstance(quant_cfg, CuTeDSLAWQConfig) or self.down_name is None:
+            return fused
+
+        act = getattr(fused, self.act_name, None)
+        is_silu = isinstance(act, SiluAndMul) or (
+            act is not None and any(isinstance(c, SiluAndMul) for c in act.children())
+        )
+        if not is_silu:
+            return fused
+
+        merged_name = self.merged_name
+        down_name = self.down_name
+        orig_fwd = fused.forward
+        orig_fn = getattr(orig_fwd, "__func__", None)
+
+        def _cutedsl_swiglu_forward(mod, x: torch.Tensor) -> torch.Tensor:
+            gu = getattr(mod, merged_name)
+            if (
+                getattr(gu, "_use_cutedsl_w4", False)
+                and getattr(gu, "bias", None) is None
+                and x.dtype == torch.float16
+            ):
+                h = w4a16_nt2_fused_swiglu(x, gu.w_nt2, gu.scales_t, gu.zeros_adj_t)
+                out = getattr(mod, down_name)(h)
+                return out[0] if isinstance(out, tuple) else out
+            if orig_fn is not None:
+                return orig_fn(mod, x)
+            return orig_fwd(x)
+
+        fused.forward = types.MethodType(_cutedsl_swiglu_forward, fused)
+        _SWIGLU_LOGGED_COUNT += 1
+        if _SWIGLU_LOGGED_COUNT == 1:
+            print(f"[cutedsl_awq] Aktywowano Fused W4A16 SwiGLU na warstwach MLP (np. {prefix}).")
+        return fused
+
+    GLUFuser.fuse = _patched_fuse  # type: ignore[method-assign]
+    _SWIGLU_HOOK_INSTALLED = True
+
+
 def register() -> None:
     """Entry point wywoływany automatycznie przez vLLM w każdym workerze."""
+    _install_swiglu_hook()
     return None

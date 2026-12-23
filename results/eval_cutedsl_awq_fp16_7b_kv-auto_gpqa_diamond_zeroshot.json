@@ -1,0 +1,26 @@
+{
+  "preset": "cutedsl_awq_fp16_7b",
+  "config": {
+    "model": "Qwen/Qwen2.5-7B-Instruct-AWQ",
+    "quantization": "cutedsl_awq",
+    "dtype": "float16"
+  },
+  "kv_dtype": "auto",
+  "chat_template": false,
+  "tasks": [
+    "gpqa_diamond_zeroshot"
+  ],
+  "limit": null,
+  "elapsed_s": 86.8,
+  "results": {
+    "gpqa_diamond_zeroshot": {
+      "name": "gpqa_diamond_zeroshot",
+      "alias": "gpqa_diamond_zeroshot",
+      "sample_len": 198,
+      "acc,none": 0.3181818181818182,
+      "acc_stderr,none": 0.0331847733384533,
+      "acc_norm,none": 0.3181818181818182,
+      "acc_norm_stderr,none": 0.0331847733384533
+    }
+  }
+}

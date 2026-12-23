@@ -566,22 +566,18 @@ def _select_nt2_tc_cfg(M: int, N: int, K: int) -> tuple[int, int, int, int, int,
 
     if M <= 16:
         bm = 16
-        if N > 4096:
-            if M <= 4:
-                return bm, 64, 32, 2, 3, 1
-            return bm, 128, 64, 4, 3, 1
-        bn = 64
-        hk = 32 if K >= 8192 else 64
-        nw = 2
-        ns = 3
-        n_tiles = triton.cdiv(N, bn)
+        if N > 8192:
+            # Szerokie gate_up (17920 / 37888)
+            return bm, 64, 32, 2, 3, 1
         if K >= 8192:
-            sk = min(4, num_groups)
-        elif n_tiles <= 72:
-            sk = min(2, num_groups)
-        else:
-            sk = 1
-        return bm, bn, hk, nw, ns, sk
+            # down_proj (18944 / 8960): 16x64 hk=32 w2 sk=4 -> 1.14ms vs Marlin 1.77ms
+            return bm, 64, 32, 2, 3, min(4, num_groups)
+        if N > 4096:
+            # qkv 7B (N=4608): 16x32 sk=1 -> 144 bloki w 1 launchu (bez redukcji Split-K)
+            return bm, 32, 64, 2, 3, 1
+        # o_proj / qkv 1.5B (N<=4096): 16x64 hk=32 w2 z sk=4 (M<12) lub sk=6 (M>=12)
+        sk = min(6 if M >= 12 else 4, num_groups)
+        return bm, 64, 32, 2, 3, sk
 
     if M <= 48:
         bm = 32
@@ -634,7 +630,7 @@ def _run_nt2_linear_2d(
             return out
 
         if N % 4 == 0:
-            sk = min(4, K // GROUP_SIZE)
+            sk = min(8, K // GROUP_SIZE)
             out = torch.empty((1, N), device=x_c.device, dtype=act_dtype)
             partials = _get_partials_buf(x_c.device, sk, 1, N)
             _compile_nt2_cute_m1(sk, b is not None, is_fp16)(
@@ -719,16 +715,165 @@ def w4a16_nt2_linear(
     return out.view(*orig_shape[:-1], w_nt2.shape[1])
 
 
+
+
+# =====================================================================
+# 4b. Fused W4A16 NT2 SwiGLU: SiLU(X @ W_gate) * (X @ W_up) dla Prefill
+#     - Identyczny 1-kopiowy W_nt2 [K//2, 2*INTER] (0 zmian w wagach/VRAM)
+#     - Czyta X raz na parę (gate, up), zwalnia x0 przed x1 (low reg pressure)
+#     - M < 64 automatycznie wraca na _run_nt2_linear_2d (zero regresji decode)
+# =====================================================================
+@triton.jit
+def _w4a16_nt2_fused_swiglu_kernel(
+    X_ptr, W_ptr, ST_ptr, ZT_ptr, Out_ptr,
+    M, INTER, K, stride_xm, stride_om,
+    BLOCK_M: tl.constexpr,
+    BLOCK_N: tl.constexpr,
+    GROUP_M: tl.constexpr,
+    EVEN_M: tl.constexpr,
+    EVEN_N: tl.constexpr,
+):
+    pid = tl.program_id(0)
+    num_pid_m = tl.cdiv(M, BLOCK_M)
+    num_pid_n = tl.cdiv(INTER, BLOCK_N)
+    num_pid_in_group = GROUP_M * num_pid_n
+    group_id = pid // num_pid_in_group
+    first_pid_m = group_id * GROUP_M
+    group_size_m = tl.minimum(num_pid_m - first_pid_m, GROUP_M)
+    pid_m = first_pid_m + ((pid % num_pid_in_group) % group_size_m)
+    pid_n = (pid % num_pid_in_group) // group_size_m
+
+    offs_m = pid_m * BLOCK_M + tl.arange(0, BLOCK_M)
+    offs_n = pid_n * BLOCK_N + tl.arange(0, BLOCK_N)
+    offs_up = offs_n + INTER
+    mask_m = offs_m < M
+    mask_n = offs_n < INTER
+
+    N_FULL = INTER * 2
+    offs_r = tl.arange(0, 64)
+    acc_g = tl.zeros((BLOCK_M, BLOCK_N), dtype=tl.float32)
+    acc_u = tl.zeros((BLOCK_M, BLOCK_N), dtype=tl.float32)
+
+    for g in range(0, K // 128):
+        if EVEN_N:
+            sg = tl.broadcast_to(tl.load(ST_ptr + g * N_FULL + offs_n).to(tl.float16)[None, :], (64, BLOCK_N))
+            zg = tl.broadcast_to(tl.load(ZT_ptr + g * N_FULL + offs_n).to(tl.float16)[None, :], (64, BLOCK_N))
+            pg = tl.load(W_ptr + (g * 64 + offs_r[:, None]) * N_FULL + offs_n[None, :], eviction_policy="evict_first")
+            su = tl.broadcast_to(tl.load(ST_ptr + g * N_FULL + offs_up).to(tl.float16)[None, :], (64, BLOCK_N))
+            zu = tl.broadcast_to(tl.load(ZT_ptr + g * N_FULL + offs_up).to(tl.float16)[None, :], (64, BLOCK_N))
+            pu = tl.load(W_ptr + (g * 64 + offs_r[:, None]) * N_FULL + offs_up[None, :], eviction_policy="evict_first")
+        else:
+            sg = tl.broadcast_to(tl.load(ST_ptr + g * N_FULL + offs_n, mask=mask_n, other=0.0).to(tl.float16)[None, :], (64, BLOCK_N))
+            zg = tl.broadcast_to(tl.load(ZT_ptr + g * N_FULL + offs_n, mask=mask_n, other=0.0).to(tl.float16)[None, :], (64, BLOCK_N))
+            pg = tl.load(W_ptr + (g * 64 + offs_r[:, None]) * N_FULL + offs_n[None, :], mask=mask_n[None, :], other=0, eviction_policy="evict_first")
+            su = tl.broadcast_to(tl.load(ST_ptr + g * N_FULL + offs_up, mask=mask_n, other=0.0).to(tl.float16)[None, :], (64, BLOCK_N))
+            zu = tl.broadcast_to(tl.load(ZT_ptr + g * N_FULL + offs_up, mask=mask_n, other=0.0).to(tl.float16)[None, :], (64, BLOCK_N))
+            pu = tl.load(W_ptr + (g * 64 + offs_r[:, None]) * N_FULL + offs_up[None, :], mask=mask_n[None, :], other=0, eviction_policy="evict_first")
+
+        if EVEN_M:
+            x0 = tl.load(X_ptr + offs_m[:, None] * stride_xm + (g * 128 + offs_r[None, :]), eviction_policy="evict_last")
+        else:
+            x0 = tl.load(X_ptr + offs_m[:, None] * stride_xm + (g * 128 + offs_r[None, :]), mask=mask_m[:, None], other=0.0, eviction_policy="evict_last")
+        g_dot = tl.dot(x0, _dequant_lo_ptx(pg, sg, zg), out_dtype=tl.float16)
+        u_dot = tl.dot(x0, _dequant_lo_ptx(pu, su, zu), out_dtype=tl.float16)
+
+        if EVEN_M:
+            x1 = tl.load(X_ptr + offs_m[:, None] * stride_xm + (g * 128 + 64 + offs_r[None, :]), eviction_policy="evict_last")
+        else:
+            x1 = tl.load(X_ptr + offs_m[:, None] * stride_xm + (g * 128 + 64 + offs_r[None, :]), mask=mask_m[:, None], other=0.0, eviction_policy="evict_last")
+        g_dot = tl.dot(x1, _dequant_hi_ptx(pg, sg, zg), g_dot, out_dtype=tl.float16)
+        u_dot = tl.dot(x1, _dequant_hi_ptx(pu, su, zu), u_dot, out_dtype=tl.float16)
+
+        acc_g += g_dot.to(tl.float32)
+        acc_u += u_dot.to(tl.float32)
+
+    out_val = ((acc_g * tl.sigmoid(acc_g)) * acc_u).to(tl.float16)
+    ptrs = Out_ptr + offs_m[:, None] * stride_om + offs_n[None, :]
+    if EVEN_M and EVEN_N:
+        tl.store(ptrs, out_val)
+    else:
+        tl.store(ptrs, out_val, mask=mask_m[:, None] & mask_n[None, :])
+
+
+def _run_nt2_fused_swiglu_2d(
+    x_2d: torch.Tensor,
+    w_nt2: torch.Tensor,
+    scales_t: torch.Tensor,
+    zeros_adj_t: torch.Tensor,
+) -> torch.Tensor:
+    M, K = x_2d.shape
+    N = w_nt2.shape[1]
+    inter = N // 2
+    if M == 0:
+        return torch.empty((0, inter), device=x_2d.device, dtype=x_2d.dtype)
+
+    if x_2d.dtype == torch.float16 and M >= 25:
+        x_c = x_2d if x_2d.is_contiguous() else x_2d.contiguous()
+        out = torch.empty((M, inter), device=x_c.device, dtype=torch.float16)
+        if M >= 64:
+            bm, bn, nw, ns = 64, 128, 8, 3
+        else:
+            bm, bn, nw, ns = 32, 64, 4, 2
+        grid = (triton.cdiv(M, bm) * triton.cdiv(inter, bn),)
+        _w4a16_nt2_fused_swiglu_kernel[grid](
+            x_c, w_nt2, scales_t, zeros_adj_t, out,
+            M, inter, K, x_c.stride(0), out.stride(0),
+            BLOCK_M=bm, BLOCK_N=bn, GROUP_M=8,
+            EVEN_M=(M % bm == 0), EVEN_N=(inter % bn == 0),
+            num_warps=nw, num_stages=ns,
+        )
+        return out
+
+    # M < 64 (decode / specdec) lub BF16: ścieżka bez zmian -> zero regresji
+    tmp = _run_nt2_linear_2d(x_2d, w_nt2, scales_t, zeros_adj_t, None)
+    out = torch.empty((M, inter), device=tmp.device, dtype=tmp.dtype)
+    if hasattr(torch.ops._C, "silu_and_mul"):
+        torch.ops._C.silu_and_mul(out, tmp)
+    else:
+        g = tmp[:, :inter].float()
+        u = tmp[:, inter:].float()
+        out.copy_((g * torch.sigmoid(g) * u).to(tmp.dtype))
+    return out
+
+
+@torch.library.custom_op("qwen_hybrid::w4a16_nt2_fused_swiglu", mutates_args=())
+def _w4a16_nt2_fused_swiglu_op(
+    x_2d: torch.Tensor,
+    w_nt2: torch.Tensor,
+    scales_t: torch.Tensor,
+    zeros_adj_t: torch.Tensor,
+) -> torch.Tensor:
+    return _run_nt2_fused_swiglu_2d(x_2d, w_nt2, scales_t, zeros_adj_t)
+
+
+@_w4a16_nt2_fused_swiglu_op.register_fake
+def _(x_2d, w_nt2, scales_t, zeros_adj_t):
+    return torch.empty((x_2d.shape[0], w_nt2.shape[1] // 2), device=x_2d.device, dtype=x_2d.dtype)
+
+
+def w4a16_nt2_fused_swiglu(
+    x: torch.Tensor,
+    w_nt2: torch.Tensor,
+    scales_t: torch.Tensor,
+    zeros_adj_t: torch.Tensor,
+) -> torch.Tensor:
+    orig_shape = x.shape
+    x_2d = x.reshape(-1, orig_shape[-1])
+    out = _w4a16_nt2_fused_swiglu_op(x_2d, w_nt2, scales_t, zeros_adj_t)
+    return out.view(*orig_shape[:-1], w_nt2.shape[1] // 2)
+
+
 def precompile_nt2_kernels(device: torch.device, is_fp16: bool) -> None:
     """Prekompiluje wszystkie warianty (CuTe DSL M=1 + Triton GEMV/TC/Prefill) poza CUDA Graphs."""
     act_dtype = torch.float16 if is_fp16 else torch.bfloat16
-    _get_partials_buf(device, 6, 64, 16384)
-    for sk in (1, 4):
+    _get_partials_buf(device, 8, 64, 16384)
+    for sk in (1, 4, 8):
         for hb in (False, True):
             _compile_nt2_cute_m1(sk, hb, is_fp16)
 
     for N, K, ms in (
         (2048, 1536, (1, 4, 8, 16, 24, 32, 64, 128, 256, 300, 512)),
+        (4608, 3584, (1, 4, 8, 16, 24, 32, 64, 128, 256)),
         (1536, 8960, (1, 4, 8, 16, 24, 32, 64, 128, 256, 300, 512)),
         (8960, 1536, (1, 4, 8, 16, 24, 32, 64, 128, 256, 300, 512)),
     ):
@@ -741,4 +886,13 @@ def precompile_nt2_kernels(device: torch.device, is_fp16: bool) -> None:
             _run_nt2_linear_2d(x, w, st, zt, None)
             if N <= 4096 and K < 8192:
                 _run_nt2_linear_2d(x, w, st, zt, b_t)
+    if is_fp16:
+        for N_sw, ms_sw in ((8960, (32, 33, 64, 65)), (1408, (32, 33, 64, 65))):
+            w_sw = torch.zeros((1536 // 2, N_sw), device=device, dtype=torch.uint8)
+            st_sw = torch.ones((1536 // GROUP_SIZE, N_sw), device=device, dtype=torch.float16)
+            zt_sw = torch.zeros((1536 // GROUP_SIZE, N_sw), device=device, dtype=torch.float16)
+            for m_sw in ms_sw:
+                _run_nt2_fused_swiglu_2d(
+                    torch.zeros((m_sw, 1536), device=device, dtype=torch.float16), w_sw, st_sw, zt_sw
+                )
     torch.cuda.synchronize(device)
