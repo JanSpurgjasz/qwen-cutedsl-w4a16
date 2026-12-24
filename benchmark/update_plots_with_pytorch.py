@@ -30,12 +30,12 @@ e2e_cu = json.load(open("results/e2e_7b_cutedsl_fused.json"))
 
 def _pick_val(d: dict, exact_keys, substr_fn=None):
     for k in exact_keys:
-        if k in d and d[k] is not None:
-            return d[k]
+        if k in d and isinstance(d[k], (int, float)):
+            return float(d[k])
     if substr_fn is not None:
         for k, v in d.items():
-            if v is not None and isinstance(v, (int, float)) and substr_fn(k.lower()):
-                return v
+            if isinstance(v, (int, float)) and substr_fn(k.lower()):
+                return float(v)
     return None
 
 
@@ -58,7 +58,7 @@ def extract_pareto_series(raw, label=""):
     else:
         raise ValueError(f"Nieznany format JSON ({label}): {type(raw)}")
 
-    xs, ys, bs = [], [], []
+    bs, xs, ys = [], [], []
     for p in pts:
         b = _pick_val(p, ("concurrency", "batch", "B", "bs", "num_prompts"))
         inter = _pick_val(
@@ -112,7 +112,7 @@ ax1.plot(pt_x, pt_y, "-^", color="#d29922", lw=2.2, ms=7.5, label="Pure PyTorch 
 ax1.scatter([pt_x[-1] - 4.0], [pt_y[-1] + 240], marker="X", s=110, color="#d29922", zorder=6)
 ax1.annotate(
     "PyTorch FP16 OOM @ B=4\n(14.23 GiB weights on 16 GB GPU)",
-    xy=(pt_x[-1] - 4.0, pt_y[-1] + 240), xytext=(36, 1380),
+    xy=(pt_x[-1] - 4.0, pt_y[-1] + 240), xytext=(36, max(y_cc) * 0.19),
     arrowprops=dict(arrowstyle="->", color="#d29922", lw=1.4),
     fontsize=8.6, color="#f2cc60", fontweight="bold",
     bbox=dict(boxstyle="round,pad=0.35", facecolor="#0d1117", edgecolor="#d29922", alpha=0.92),
@@ -125,7 +125,7 @@ for b, x, y in zip(b_cc, x_cc, y_cc):
 
 ax1.annotate(
     f"B=64: {y_cc[-1]:,.0f} tok/s\n{y_cc[-1]/y_mc[-1]:.2f}× vs Marlin\n{y_cc[-1]/pt_y[-1]:.1f}× vs PyTorch max",
-    xy=(x_cc[-1], y_cc[-1]), xytext=(26, 5600),
+    xy=(x_cc[-1], y_cc[-1]), xytext=(26, max(y_cc) * 0.76),
     arrowprops=dict(arrowstyle="->", color="#3fb950", lw=1.6),
     fontsize=8.8, color="#7ee787", fontweight="bold",
     bbox=dict(boxstyle="round,pad=0.35", facecolor="#0d1117", edgecolor="#3fb950", alpha=0.92),
@@ -139,7 +139,6 @@ ax1.set_ylim(0, max(y_cc) * 1.15)
 ax1.grid(True, alpha=0.6)
 ax1.legend(loc="upper right", fontsize=8.8, facecolor="#0d1117", edgecolor="#30363d")
 
-# Prawy panel: Prefix-Cached Serving
 b_m2, x_m2, y_m2 = extract_pareto_series(pareto_ml_cach, "marlin_cached")
 b_c2, x_c2, y_c2 = extract_pareto_series(pareto_cu_cach, "cutedsl_cached")
 ax2.plot(x_m2, y_m2, "-o", color="#f85149", lw=2.2, ms=6.5, label="vLLM AWQ-Marlin (W4A16)")
@@ -194,7 +193,7 @@ def get_prefill_map(e2e_raw):
     elif isinstance(pf, dict):
         for k, v in pf.items():
             val = _pick_val(v, ("tok_s", "prefill_tok_s", "throughput_tok_s")) if isinstance(v, dict) else v
-            if val is not None:
+            if isinstance(val, (int, float)):
                 out[str(k)] = float(val)
     return out
 
@@ -211,7 +210,7 @@ def get_decode_b1(e2e_raw, default_val):
         v = dec.get("1", dec.get("B=1"))
         if v is not None:
             val = _pick_val(v, ("tok_s", "decode_tok_s", "throughput_tok_s")) if isinstance(v, dict) else v
-            if val is not None:
+            if isinstance(val, (int, float)):
                 return float(val)
     return default_val
 
@@ -228,17 +227,17 @@ pt_pf = [
     0.0,
 ]
 ml_pf = [
-    pf_ml_map.get("512", 5920.2),
-    pf_ml_map.get("1024", 5918.3),
-    pf_ml_map.get("2048", 5785.9),
-    pf_ml_map.get("4096", 5650.5),
+    pf_ml_map.get("512", 5760.8),
+    pf_ml_map.get("1024", 5747.6),
+    pf_ml_map.get("2048", 5637.1),
+    pf_ml_map.get("4096", 5548.0),
     b32_ml["prefill_32k_tok_s"],
 ]
 cu_pf = [
-    pf_cu_map.get("512", 7412.6),
-    pf_cu_map.get("1024", 7613.1),
-    pf_cu_map.get("2048", 7502.0),
-    pf_cu_map.get("4096", 7133.8),
+    pf_cu_map.get("512", 7589.9),
+    pf_cu_map.get("1024", 7740.0),
+    pf_cu_map.get("2048", 7522.1),
+    pf_cu_map.get("4096", 7291.2),
     b32_cu["prefill_32k_tok_s"],
 ]
 
@@ -265,8 +264,8 @@ ax1.grid(True, axis="y", alpha=0.6)
 ax1.legend(loc="upper right", fontsize=8.5, facecolor="#0d1117", edgecolor="#30363d")
 
 dec_pt = pt["decode_b1"]["ctx64_gen128_tok_s"]
-dec_ml = get_decode_b1(e2e_ml, 114.7)
-dec_cu = get_decode_b1(e2e_cu, 112.0)
+dec_ml = get_decode_b1(e2e_ml, 113.4)
+dec_cu = get_decode_b1(e2e_cu, 115.1)
 labels_d = ["Pure PyTorch\nFP16 (14.2 GiB)", "vLLM\nAWQ-Marlin", "vLLM\nCuTeDSL-AWQ"]
 vals_d = [dec_pt, dec_ml, dec_cu]
 cols_d = ["#d29922", "#f85149", "#3fb950"]

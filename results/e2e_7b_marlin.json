@@ -3,55 +3,55 @@
   "prefill": {
     "512": {
       "total_tokens": 2048,
-      "latency_ms": 345.93,
-      "tok_s": 5920.2
+      "latency_ms": 355.5,
+      "tok_s": 5760.8
     },
     "1024": {
       "total_tokens": 4096,
-      "latency_ms": 692.09,
-      "tok_s": 5918.3
+      "latency_ms": 712.65,
+      "tok_s": 5747.6
     },
     "2048": {
       "total_tokens": 4096,
-      "latency_ms": 707.93,
-      "tok_s": 5785.9
+      "latency_ms": 726.61,
+      "tok_s": 5637.1
     },
     "4096": {
       "total_tokens": 8192,
-      "latency_ms": 1449.79,
-      "tok_s": 5650.5
+      "latency_ms": 1476.56,
+      "tok_s": 5548.0
     }
   },
   "decode": {
     "1": {
-      "total_ms": 1124.72,
-      "decode_ms": 1106.94,
-      "decode_tok_s": 114.7,
-      "per_req_tok_s": 114.7
+      "total_ms": 1139.56,
+      "decode_ms": 1120.07,
+      "decode_tok_s": 113.4,
+      "per_req_tok_s": 113.4
     },
     "8": {
-      "total_ms": 1213.94,
-      "decode_ms": 1116.56,
-      "decode_tok_s": 909.9,
-      "per_req_tok_s": 113.7
+      "total_ms": 1214.08,
+      "decode_ms": 1118.23,
+      "decode_tok_s": 908.6,
+      "per_req_tok_s": 113.6
     },
     "16": {
-      "total_ms": 1349.89,
-      "decode_ms": 1173.92,
-      "decode_tok_s": 1730.9,
-      "per_req_tok_s": 108.2
+      "total_ms": 1348.48,
+      "decode_ms": 1165.23,
+      "decode_tok_s": 1743.9,
+      "per_req_tok_s": 109.0
     },
     "32": {
-      "total_ms": 1619.49,
-      "decode_ms": 1259.15,
-      "decode_tok_s": 3227.6,
-      "per_req_tok_s": 100.9
+      "total_ms": 1632.64,
+      "decode_ms": 1275.9,
+      "decode_tok_s": 3185.2,
+      "per_req_tok_s": 99.5
     },
     "64": {
-      "total_ms": 2638.53,
-      "decode_ms": 1927.61,
-      "decode_tok_s": 4216.6,
-      "per_req_tok_s": 65.9
+      "total_ms": 2674.73,
+      "decode_ms": 1963.55,
+      "decode_tok_s": 4139.4,
+      "per_req_tok_s": 64.7
     }
   }
 }

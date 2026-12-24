@@ -196,6 +196,18 @@ def quantize_w4a16_g128_nt2(
 # 2. CuTe DSL NT2 Split-K GEMV (M == 1, N <= 4608: qkv, o_proj, down_proj)
 #    Widok int32 na ten sam W_nt2 (0 extra VRAM), 8 N-lanes (32B sektor) x 4 K-lanes x 4 warpy
 # =====================================================================
+_LOCKS_BUF: dict[torch.device, torch.Tensor] = {}
+
+
+def _get_locks_buf(device: torch.device, num_blocks: int) -> torch.Tensor:
+    need = max(1024, num_blocks)
+    buf = _LOCKS_BUF.get(device)
+    if buf is None or buf.numel() < need:
+        buf = torch.zeros((need,), device=device, dtype=torch.int32)
+        _LOCKS_BUF[device] = buf
+    return buf
+
+
 @cute.kernel
 def _w4a16_nt2_cute_m1_sk_kernel(
     x: cute.Tensor,
@@ -205,17 +217,19 @@ def _w4a16_nt2_cute_m1_sk_kernel(
     bias: cute.Tensor,
     out: cute.Tensor,
     partials: cute.Tensor,
+    locks: cute.Tensor,
     split_k: Constexpr[int],
     has_bias: Constexpr[bool],
     is_fp16: Constexpr[bool],
     bn: Constexpr[int],
     num_warps: Constexpr[int],
+    fused_reduce: Constexpr[bool],
 ):
     tidx, _, _ = cute.arch.thread_idx()
     bidx, bidy, _ = cute.arch.block_idx()
 
     # bn=128: 32 watki x 4B = 128B pelna linia cache (0 intra-warp shuffle)
-    # bn=64 : 16 watkow x 4B = 64B x 2 po K (1 butterfly shuffle) -> 2x wiecej blokow dla waskich warstw
+    # bn=64 : 16 watkow x 4B = 64B x 2 po K (1 butterfly shuffle)
     if cutlass.const_expr(bn == 128):
         n_lane = tidx % 32
         k_in_warp = Int32(0)
@@ -242,6 +256,8 @@ def _w4a16_nt2_cute_m1_sk_kernel(
 
     smem = cute_mem.SmemAllocator()
     s_acc = smem.allocate_tensor(Float32, cute.make_layout((num_warps, bn)), byte_alignment=16)
+    if cutlass.const_expr(split_k > 1 and fused_reduce):
+        s_flag = smem.allocate_tensor(Int32, cute.make_layout((4,)), byte_alignment=16)
 
     a0 = Float32(0.0); a1 = Float32(0.0); a2 = Float32(0.0); a3 = Float32(0.0)
     if col_u < N_u32:
@@ -252,7 +268,6 @@ def _w4a16_nt2_cute_m1_sk_kernel(
             w_base = g * 64 + r_start
             x_base = g * 128 + r_start
 
-            # 4-wierszowy batching odczytow globalnych przed ALU (ukrycie latencji GDDR6X)
             rb = Int32(0)
             while rb < r_limit:
                 u0 = w_u32[w_base + rb + 0, col_u]
@@ -287,7 +302,6 @@ def _w4a16_nt2_cute_m1_sk_kernel(
                 g3 = g3 + xl3 * Float32((u3 >> 24) & 15) + xh3 * Float32((u3 >> 28) & 15)
                 rb = rb + 4
 
-            # Opozniony odczyt scales/zeros po petli wewnetrznej -> tylko ~38 rejestrow/watek!
             s_vec = cute.local_tile(scales_t[g, None], (4,), (col_u,)).load().to(Float32)
             za_vec = cute.local_tile(zeros_adj_t[g, None], (4,), (col_u,)).load().to(Float32)
             a0 = a0 + g0 * s_vec[0] + xs * (za_vec[0] + Float32(16.0) * s_vec[0])
@@ -314,42 +328,76 @@ def _w4a16_nt2_cute_m1_sk_kernel(
     if warp_id == 0 and k_in_warp == 0 and col_u < N_u32:
         lc = n_lane * 4
         for j in cutlass.range_constexpr(4):
-            bv = Float32(bias[col0 + j]) if cutlass.const_expr(has_bias and split_k == 1) else Float32(0.0)
-            val = s_acc[0, lc + j] + s_acc[1, lc + j] + s_acc[2, lc + j] + s_acc[3, lc + j] + bv
+            val = s_acc[0, lc + j] + s_acc[1, lc + j] + s_acc[2, lc + j] + s_acc[3, lc + j]
             if cutlass.const_expr(num_warps == 8):
                 val = val + s_acc[4, lc + j] + s_acc[5, lc + j] + s_acc[6, lc + j] + s_acc[7, lc + j]
             if cutlass.const_expr(split_k == 1):
+                bv = Float32(bias[col0 + j]) if cutlass.const_expr(has_bias) else Float32(0.0)
                 if cutlass.const_expr(is_fp16):
-                    out[0, col0 + j] = Float16(val)
+                    out[0, col0 + j] = Float16(val + bv)
                 else:
-                    out[0, col0 + j] = BFloat16(val)
+                    out[0, col0 + j] = BFloat16(val + bv)
             else:
                 partials[bidy, 0, col0 + j] = val
+
+    # 1-kernelowa, samoresetujaca sie redukcja Split-K z L2 (usuwa osobny launch epilogu)
+    if cutlass.const_expr(split_k > 1 and fused_reduce):
+        cute.arch.barrier()
+        if tidx == 0:
+            cute.arch.fence_acq_rel_gpu()
+            lock_ptr = locks.iterator + bidx
+            old = cute.arch.atomic_add(lock_ptr, Int32(1))
+            if old == Int32(split_k - 1):
+                locks[bidx] = Int32(0)
+                s_flag[0] = Int32(1)
+            else:
+                s_flag[0] = Int32(0)
+        cute.arch.barrier()
+
+        if s_flag[0] == Int32(1):
+            if tidx == 0:
+                cute.arch.fence_acq_rel_gpu()
+            cute.arch.barrier()
+            if warp_id == 0 and k_in_warp == 0 and col_u < N_u32:
+                for j in cutlass.range_constexpr(4):
+                    tot = Float32(bias[col0 + j]) if cutlass.const_expr(has_bias) else Float32(0.0)
+                    for s_i in cutlass.range_constexpr(split_k):
+                        tot = tot + partials[s_i, 0, col0 + j]
+                    if cutlass.const_expr(is_fp16):
+                        out[0, col0 + j] = Float16(tot)
+                    else:
+                        out[0, col0 + j] = BFloat16(tot)
 
 
 @cute.jit
 def _launch_nt2_cute_m1_sk(
     x: cute.Tensor, w_u32: cute.Tensor, st: cute.Tensor, zt: cute.Tensor,
-    b: cute.Tensor, out: cute.Tensor, partials: cute.Tensor, stream,
+    b: cute.Tensor, out: cute.Tensor, partials: cute.Tensor, locks: cute.Tensor, stream,
     split_k: Constexpr[int], has_bias: Constexpr[bool], is_fp16: Constexpr[bool],
-    bn: Constexpr[int], num_warps: Constexpr[int],
+    bn: Constexpr[int], num_warps: Constexpr[int], fused_reduce: Constexpr[bool],
 ):
     u32_per_blk = bn // 4
     gx = (w_u32.shape[1] + u32_per_blk - 1) // u32_per_blk
+    smem_bytes = num_warps * bn * 4 + (16 if (split_k > 1 and fused_reduce) else 0)
     _w4a16_nt2_cute_m1_sk_kernel(
-        x, w_u32, st, zt, b, out, partials, split_k, has_bias, is_fp16, bn, num_warps
+        x, w_u32, st, zt, b, out, partials, locks,
+        split_k, has_bias, is_fp16, bn, num_warps, fused_reduce,
     ).launch(
-        grid=(gx, split_k, 1), block=(num_warps * 32, 1, 1), smem=num_warps * bn * 4, stream=stream
+        grid=(gx, split_k, 1), block=(num_warps * 32, 1, 1), smem=smem_bytes, stream=stream
     )
 
 
 @lru_cache(maxsize=64)
-def _compile_nt2_cute_m1(split_k: int, has_bias: bool, is_fp16: bool, bn: int = 128, num_warps: int = 4):
+def _compile_nt2_cute_m1(
+    split_k: int, has_bias: bool, is_fp16: bool,
+    bn: int = 128, num_warps: int = 4, fused_reduce: bool = False,
+):
     n = cute.sym_int(divisibility=4)
     n_u32 = cute.sym_int()
     k = cute.sym_int(divisibility=GROUP_SIZE)
     k_half = cute.sym_int(divisibility=GROUP_SIZE // 2)
     g = cute.sym_int()
+    nb = cute.sym_int()
     act_ty = Float16 if is_fp16 else BFloat16
     f_x = cute.runtime.make_fake_compact_tensor(act_ty, (1, k), stride_order=(1, 0), assumed_align=16)
     f_w = cute.runtime.make_fake_compact_tensor(Int32, (k_half, n_u32), stride_order=(1, 0), assumed_align=16)
@@ -358,10 +406,11 @@ def _compile_nt2_cute_m1(split_k: int, has_bias: bool, is_fp16: bool, bn: int = 
     f_b = cute.runtime.make_fake_compact_tensor(act_ty, (n,), assumed_align=16)
     f_o = cute.runtime.make_fake_compact_tensor(act_ty, (1, n), stride_order=(1, 0), assumed_align=16)
     f_p = cute.runtime.make_fake_compact_tensor(Float32, (split_k, 1, n), stride_order=(2, 1, 0), assumed_align=16)
+    f_l = cute.runtime.make_fake_compact_tensor(Int32, (nb,), assumed_align=16)
     stream = cute.runtime.make_fake_stream(use_tvm_ffi_env_stream=True)
     return cute.compile(
-        _launch_nt2_cute_m1_sk, f_x, f_w, f_st, f_zt, f_b, f_o, f_p, stream,
-        split_k, has_bias, is_fp16, bn, num_warps, options="--enable-tvm-ffi",
+        _launch_nt2_cute_m1_sk, f_x, f_w, f_st, f_zt, f_b, f_o, f_p, f_l, stream,
+        split_k, has_bias, is_fp16, bn, num_warps, fused_reduce, options="--enable-tvm-ffi",
     )
 
 
@@ -431,9 +480,11 @@ def _w4a16_nt2_gemv_m1_kernel(
 @triton.jit
 def _w4a16_nt2_tc_kernel(
     X_ptr, W_ptr, ST_ptr, ZT_ptr, Bias_ptr, Out_ptr,
-    M, N, K, stride_xm, stride_ok, stride_om,
+    FinalOut_ptr, Locks_ptr,
+    M, N, K, stride_xm, stride_ok, stride_om, stride_fm,
     HAS_BIAS: tl.constexpr,
     SPLIT_K: tl.constexpr,
+    FUSED_REDUCE: tl.constexpr,
     BLOCK_M: tl.constexpr,
     BLOCK_N: tl.constexpr,
     HALF_K: tl.constexpr,     # 32 lub 64
@@ -583,13 +634,28 @@ def _w4a16_nt2_tc_kernel(
         else:
             out_mask = mask_m[:, None] if EVEN_N else (mask_m[:, None] & mask_n[None, :])
             tl.store(ptrs, out_val, mask=out_mask)
+    elif FUSED_REDUCE:
+        out_mask = mask_m[:, None] if EVEN_N else (mask_m[:, None] & mask_n[None, :])
+        tl.store(Out_ptr + pid_k * stride_ok + offs_m[:, None] * stride_om + offs_n[None, :], acc, mask=out_mask, cache_modifier=".cg")
+        tl.debug_barrier()
+        old = tl.atomic_add(Locks_ptr + pid, 1, sem="acq_rel", scope="gpu")
+        if old == SPLIT_K - 1:
+            tl.store(Locks_ptr + pid, 0)
+            tot = tl.zeros((BLOCK_M, BLOCK_N), dtype=tl.float32)
+            for s_i in tl.static_range(0, SPLIT_K):
+                tot += tl.load(Out_ptr + s_i * stride_ok + offs_m[:, None] * stride_om + offs_n[None, :], mask=out_mask, other=0.0, cache_modifier=".cg")
+            if HAS_BIAS:
+                b = tl.load(Bias_ptr + offs_n) if EVEN_N else tl.load(Bias_ptr + offs_n, mask=mask_n, other=0.0)
+                tot += b.to(tl.float32)[None, :]
+            out_val = tot.to(tl.float16 if IS_FP16 else tl.bfloat16)
+            tl.store(FinalOut_ptr + offs_m[:, None] * stride_fm + offs_n[None, :], out_val, mask=out_mask)
     else:
         out_mask = mask_m[:, None] if EVEN_N else (mask_m[:, None] & mask_n[None, :])
         tl.store(Out_ptr + pid_k * stride_ok + offs_m[:, None] * stride_om + offs_n[None, :], acc, mask=out_mask)
 
 
 def _select_nt2_tc_cfg(M: int, N: int, K: int) -> tuple[int, int, int, int, int, int]:
-    """Zwraca (BLOCK_M, BLOCK_N, HALF_K, num_warps, num_stages, SPLIT_K) dobrane na SM 8.9."""
+    """Zwraca (BLOCK_M, BLOCK_N, HALF_K, num_warps, num_stages, SPLIT_K) dobrane na SM 8.9 (Cold-DRAM)."""
     num_groups = K // GROUP_SIZE
 
     if M <= 16:
@@ -598,28 +664,38 @@ def _select_nt2_tc_cfg(M: int, N: int, K: int) -> tuple[int, int, int, int, int,
             # Szerokie gate_up (17920 / 37888)
             return bm, 64, 32, 2, 3, 1
         if K >= 8192:
-            # down_proj (18944 / 8960): 16x64 hk=32 w2 sk=4 -> 1.14ms vs Marlin 1.77ms
-            return bm, 64, 32, 2, 3, min(4, num_groups)
-        if N > 4096:
-            # qkv 7B (N=4608): 16x32 sk=1 -> 144 bloki w 1 launchu (bez redukcji Split-K)
-            return bm, 32, 64, 2, 3, 1
-        # o_proj / qkv 1.5B (N<=4096): 16x64 hk=32 w2 z sk=4 (M<12) lub sk=6 (M>=12)
-        sk = min(6 if M >= 12 else 4, num_groups)
-        return bm, 64, 32, 2, 3, sk
+            # down_proj (18944 / 8960): 1-kernel Split-K hk=64 w4 s=4 sk=8 -> 62.5us (0.98-0.99x vs Marlin)
+            return bm, 64, 64, 4, 4, min(8, num_groups)
+        # qkv 7B (4608) oraz o_proj / qkv 1.5B (<=4096): 16x64 hk=64 w4 sk=7 (o_proj bije Marlina!)
+        return bm, 64, 64, 4, 3, min(7, num_groups)
 
     if M <= 48:
         bm = 32
-        if N > 4096:
+        if N > 8192:
             return bm, 128, 64, 8, 3, 1
-        bn = 64
-        sk = min(2, num_groups) if (K >= 8192 and triton.cdiv(M, bm) * triton.cdiv(N, bn) < 132) else 1
-        return bm, bn, 64, 4, 3, sk
+        if K >= 8192:
+            # down_proj B=32: 1.05x vs Marlin
+            return bm, 64, 64, 4, 3, min(2, num_groups)
+        if N > 4096:
+            # qkv 7B B=32: 1.11x vs Marlin
+            return bm, 64, 64, 4, 3, min(4, num_groups)
+        # o_proj B=32: 1.09x vs Marlin
+        return bm, 64, 64, 4, 3, 1
+
+    if M <= 64:
+        if K >= 8192 and N <= 4096:
+            # down_proj B=64: 64x128 w4 sk=4 -> 103.6us vs Marlin 127.6us (1.23x!)
+            return 64, 128, 64, 4, 3, min(4, num_groups)
+        if N <= 4096:
+            # o_proj B=64: 32x64 w4 sk=1 -> 25.2us vs Marlin 30.8us (1.22x!)
+            return 32, 64, 64, 4, 3, 1
+        if N <= 8192:
+            # qkv 7B B=64: 32x64 w4 sk=2 -> 33.6us vs Marlin 36.8us (1.10x!)
+            return 32, 64, 64, 4, 3, min(2, num_groups)
+        return 64, 128, 64, 8, 3, 1
 
     if M <= 128:
-        bm = 64
-        if M <= 64 and K >= 8192 and N <= 4096:
-            return bm, 64, 64, 4, 3, min(2, num_groups)
-        return bm, 128, 64, 8, 3, 1
+        return 64, 128, 64, 8, 3, 1
 
     # M >= 256 (Decode B=256..512 oraz Prefill M=512..8192):
     # PTX lop3 bm64 bn128 w4 s3 -> ~114 TFLOPS (1.25x-1.35x vs AWQ-Marlin)
@@ -652,9 +728,10 @@ def _run_nt2_linear_2d(
             if N % 4 == 0:
                 # CuTe DSL v2 (bn=128, nw=8, sk=1): 613.9 GB/s (98.8% SoL, 1.09x vs Marlin na 28L)
                 partials = _get_partials_buf(x_c.device, 1, 1, N)
-                _compile_nt2_cute_m1(1, b is not None, is_fp16, 128, 8)(
+                locks = _get_locks_buf(x_c.device, 1)
+                _compile_nt2_cute_m1(1, b is not None, is_fp16, 128, 8, False)(
                     x_c, w_nt2.view(torch.int32), scales_t, zeros_adj_t,
-                    b if b is not None else out[0], out, partials,
+                    b if b is not None else out[0], out, partials, locks,
                 )
                 return out
             bn = 128
@@ -669,21 +746,22 @@ def _run_nt2_linear_2d(
             num_groups = K // GROUP_SIZE
             sk = min(7, num_groups)
             if K >= 8192:
-                # down_proj (18944 / 8960): 128B koalescencja, 8 warpow, sk=7 (196 blokow = 2.97 fal)
-                bn_c, nw_c = 128, 8
+                # down_proj (18944 / 8960): 128B koalescencja, 8 warpow, sk=7, 2-kernel szybszy o 2.4us
+                bn_c, nw_c, use_1k = 128, 8, False
             elif N > 4096:
-                # qkv 7B (4608): 128B koalescencja, 4 warpy, sk=7 -> 1.02x vs Marlin
-                bn_c, nw_c = 128, 4
+                # qkv 7B (4608): 1-kernel Split-K (usuwa 28 launchy epilogu -> 17.1us vs Marlin 17.4us)
+                bn_c, nw_c, use_1k = 128, 4, (sk > 1)
             else:
-                # o_proj / qkv 1.5B (<=4096): 64B koalescencja, 4 warpy, sk=7 -> 1.03x vs Marlin
-                bn_c, nw_c = 64, 4
+                # o_proj / qkv 1.5B (<=4096): 1-kernel Split-K (usuwa 28 launchy -> 13.8us vs Marlin 14.6us)
+                bn_c, nw_c, use_1k = 64, 4, (sk > 1)
             out = torch.empty((1, N), device=x_c.device, dtype=act_dtype)
             partials = _get_partials_buf(x_c.device, sk, 1, N)
-            _compile_nt2_cute_m1(sk, b is not None, is_fp16, bn_c, nw_c)(
+            locks = _get_locks_buf(x_c.device, triton.cdiv(N, bn_c))
+            _compile_nt2_cute_m1(sk, b is not None, is_fp16, bn_c, nw_c, use_1k)(
                 x_c, w_nt2.view(torch.int32), scales_t, zeros_adj_t,
-                b if b is not None else out[0], out, partials,
+                b if b is not None else out[0], out, partials, locks,
             )
-            if sk > 1:
+            if sk > 1 and not use_1k:
                 RED_BN = 512
                 _splitk_reduce_epilogue_kernel[(triton.cdiv(N, RED_BN), 1)](
                     partials, b if b is not None else out, out,
@@ -701,31 +779,36 @@ def _run_nt2_linear_2d(
     even_n = (N % bn == 0)
     out = torch.empty((M, N), device=x_c.device, dtype=act_dtype)
 
+    locks = _get_locks_buf(x_c.device, m_tiles * n_tiles)
     if sk == 1:
         _w4a16_nt2_tc_kernel[grid](
             x_c, w_nt2, scales_t, zeros_adj_t, b if b is not None else out, out,
-            M, N, K, x_c.stride(0), 0, out.stride(0),
-            HAS_BIAS=(b is not None), SPLIT_K=1, BLOCK_M=bm, BLOCK_N=bn,
+            out, locks,
+            M, N, K, x_c.stride(0), 0, out.stride(0), out.stride(0),
+            HAS_BIAS=(b is not None), SPLIT_K=1, FUSED_REDUCE=False, BLOCK_M=bm, BLOCK_N=bn,
             HALF_K=hk, GROUP_M=8, EVEN_M=even_m, EVEN_N=even_n, IS_FP16=is_fp16,
             num_warps=nw, num_stages=ns,
         )
         return out
 
     partials = _get_partials_buf(x_c.device, sk, M, N)
+    use_1k = (M <= 16)
     _w4a16_nt2_tc_kernel[grid](
-        x_c, w_nt2, scales_t, zeros_adj_t, partials, partials,
-        M, N, K, x_c.stride(0), partials.stride(0), partials.stride(1),
-        HAS_BIAS=False, SPLIT_K=sk, BLOCK_M=bm, BLOCK_N=bn,
+        x_c, w_nt2, scales_t, zeros_adj_t, b if (use_1k and b is not None) else partials, partials,
+        out, locks,
+        M, N, K, x_c.stride(0), partials.stride(0), partials.stride(1), out.stride(0),
+        HAS_BIAS=(use_1k and b is not None), SPLIT_K=sk, FUSED_REDUCE=use_1k, BLOCK_M=bm, BLOCK_N=bn,
         HALF_K=hk, GROUP_M=8, EVEN_M=even_m, EVEN_N=even_n, IS_FP16=is_fp16,
         num_warps=nw, num_stages=ns,
     )
-    RED_BN = 512
-    _splitk_reduce_epilogue_kernel[(triton.cdiv(N, RED_BN), M)](
-        partials, b if b is not None else out, out,
-        N, partials.stride(0), partials.stride(1), out.stride(0),
-        SPLIT_K=sk, HAS_BIAS=(b is not None), BLOCK_N=RED_BN, IS_FP16=is_fp16,
-        num_warps=4,
-    )
+    if not use_1k:
+        RED_BN = 512
+        _splitk_reduce_epilogue_kernel[(triton.cdiv(N, RED_BN), M)](
+            partials, b if b is not None else out, out,
+            N, partials.stride(0), partials.stride(1), out.stride(0),
+            SPLIT_K=sk, HAS_BIAS=(b is not None), BLOCK_N=RED_BN, IS_FP16=is_fp16,
+            num_warps=4,
+        )
     return out
 
 
@@ -841,6 +924,93 @@ def _w4a16_nt2_fused_swiglu_kernel(
         tl.store(ptrs, out_val, mask=mask_m[:, None] & mask_n[None, :])
 
 
+@triton.jit
+def _fast_silu_and_mul_kernel(
+    In_ptr, Out_ptr,
+    INTER, stride_in, stride_out,
+    BLOCK_N: tl.constexpr,
+    EVEN_N: tl.constexpr,
+):
+    """Wieloblokowe SiLU(gate)*up (grid=(cdiv(INTER, BN), M)) — 3.1x szybsze dla M=1 niz 1-blokowe vLLM."""
+    pid_n = tl.program_id(0)
+    pid_m = tl.program_id(1)
+    offs_n = pid_n * BLOCK_N + tl.arange(0, BLOCK_N)
+    base_in = In_ptr + pid_m * stride_in
+    base_out = Out_ptr + pid_m * stride_out
+    if EVEN_N:
+        g = tl.load(base_in + offs_n).to(tl.float32)
+        u = tl.load(base_in + INTER + offs_n).to(tl.float32)
+        tl.store(base_out + offs_n, (g * tl.sigmoid(g) * u).to(Out_ptr.dtype.element_ty))
+    else:
+        mask = offs_n < INTER
+        g = tl.load(base_in + offs_n, mask=mask, other=0.0).to(tl.float32)
+        u = tl.load(base_in + INTER + offs_n, mask=mask, other=0.0).to(tl.float32)
+        tl.store(base_out + offs_n, (g * tl.sigmoid(g) * u).to(Out_ptr.dtype.element_ty), mask=mask)
+
+
+@triton.jit
+def _w4a16_nt2_fused_swiglu_seq_kernel(
+    X_ptr, W_ptr, ST_ptr, ZT_ptr, Out_ptr,
+    M, INTER, K, stride_xm, stride_om,
+    BLOCK_M: tl.constexpr,
+    BLOCK_N: tl.constexpr,
+    EVEN_M: tl.constexpr,
+    EVEN_N: tl.constexpr,
+):
+    """Sekwencyjny Fused SwiGLU (gate potem up) dla M=25..47: polowa rejestrow -> 140us na B=32."""
+    pid_n = tl.program_id(0)
+    pid_m = tl.program_id(1)
+    offs_m = pid_m * BLOCK_M + tl.arange(0, BLOCK_M)
+    offs_n = pid_n * BLOCK_N + tl.arange(0, BLOCK_N)
+    offs_up = offs_n + INTER
+    mask_m = offs_m < M
+    mask_n = offs_n < INTER
+    N_FULL = INTER * 2
+    offs_r = tl.arange(0, 64)
+
+    acc_g = tl.zeros((BLOCK_M, BLOCK_N), dtype=tl.float32)
+    acc_u = tl.zeros((BLOCK_M, BLOCK_N), dtype=tl.float32)
+
+    for g in range(0, K // 128):
+        if EVEN_M:
+            x0 = tl.load(X_ptr + offs_m[:, None] * stride_xm + (g * 128 + offs_r[None, :]), eviction_policy="evict_last")
+            x1 = tl.load(X_ptr + offs_m[:, None] * stride_xm + (g * 128 + 64 + offs_r[None, :]), eviction_policy="evict_last")
+        else:
+            x0 = tl.load(X_ptr + offs_m[:, None] * stride_xm + (g * 128 + offs_r[None, :]), mask=mask_m[:, None], other=0.0, eviction_policy="evict_last")
+            x1 = tl.load(X_ptr + offs_m[:, None] * stride_xm + (g * 128 + 64 + offs_r[None, :]), mask=mask_m[:, None], other=0.0, eviction_policy="evict_last")
+
+        if EVEN_N:
+            sg = tl.broadcast_to(tl.load(ST_ptr + g * N_FULL + offs_n).to(tl.float16)[None, :], (64, BLOCK_N))
+            zg = tl.broadcast_to(tl.load(ZT_ptr + g * N_FULL + offs_n).to(tl.float16)[None, :], (64, BLOCK_N))
+            pg = tl.load(W_ptr + (g * 64 + offs_r[:, None]) * N_FULL + offs_n[None, :], eviction_policy="evict_first")
+        else:
+            sg = tl.broadcast_to(tl.load(ST_ptr + g * N_FULL + offs_n, mask=mask_n, other=0.0).to(tl.float16)[None, :], (64, BLOCK_N))
+            zg = tl.broadcast_to(tl.load(ZT_ptr + g * N_FULL + offs_n, mask=mask_n, other=0.0).to(tl.float16)[None, :], (64, BLOCK_N))
+            pg = tl.load(W_ptr + (g * 64 + offs_r[:, None]) * N_FULL + offs_n[None, :], mask=mask_n[None, :], other=0, eviction_policy="evict_first")
+        gd = tl.dot(x0, _dequant_lo_ptx(pg, sg, zg), out_dtype=tl.float16)
+        gd = tl.dot(x1, _dequant_hi_ptx(pg, sg, zg), gd, out_dtype=tl.float16)
+        acc_g += gd.to(tl.float32)
+
+        if EVEN_N:
+            su = tl.broadcast_to(tl.load(ST_ptr + g * N_FULL + offs_up).to(tl.float16)[None, :], (64, BLOCK_N))
+            zu = tl.broadcast_to(tl.load(ZT_ptr + g * N_FULL + offs_up).to(tl.float16)[None, :], (64, BLOCK_N))
+            pu = tl.load(W_ptr + (g * 64 + offs_r[:, None]) * N_FULL + offs_up[None, :], eviction_policy="evict_first")
+        else:
+            su = tl.broadcast_to(tl.load(ST_ptr + g * N_FULL + offs_up, mask=mask_n, other=0.0).to(tl.float16)[None, :], (64, BLOCK_N))
+            zu = tl.broadcast_to(tl.load(ZT_ptr + g * N_FULL + offs_up, mask=mask_n, other=0.0).to(tl.float16)[None, :], (64, BLOCK_N))
+            pu = tl.load(W_ptr + (g * 64 + offs_r[:, None]) * N_FULL + offs_up[None, :], mask=mask_n[None, :], other=0, eviction_policy="evict_first")
+        ud = tl.dot(x0, _dequant_lo_ptx(pu, su, zu), out_dtype=tl.float16)
+        ud = tl.dot(x1, _dequant_hi_ptx(pu, su, zu), ud, out_dtype=tl.float16)
+        acc_u += ud.to(tl.float32)
+
+    out_val = (acc_g * tl.sigmoid(acc_g) * acc_u).to(tl.float16)
+    ptrs = Out_ptr + offs_m[:, None] * stride_om + offs_n[None, :]
+    if EVEN_M and EVEN_N:
+        tl.store(ptrs, out_val)
+    else:
+        tl.store(ptrs, out_val, mask=mask_m[:, None] & mask_n[None, :])
+
+
 def _run_nt2_fused_swiglu_2d(
     x_2d: torch.Tensor,
     w_nt2: torch.Tensor,
@@ -853,13 +1023,26 @@ def _run_nt2_fused_swiglu_2d(
     if M == 0:
         return torch.empty((0, inter), device=x_2d.device, dtype=x_2d.dtype)
 
-    if x_2d.dtype == torch.float16 and M >= 25:
+    # M = 25..47 (B=32): sekwencyjny Fused SwiGLU (bm=32, bn=64, w=4, s=4 -> 140us)
+    if x_2d.dtype == torch.float16 and 25 <= M < 48:
         x_c = x_2d if x_2d.is_contiguous() else x_2d.contiguous()
         out = torch.empty((M, inter), device=x_c.device, dtype=torch.float16)
-        if M >= 64:
-            bm, bn, nw, ns = 64, 128, 8, 3
-        else:
-            bm, bn, nw, ns = 32, 64, 4, 2
+        bm, bn = 32, 64
+        grid = (triton.cdiv(inter, bn), triton.cdiv(M, bm))
+        _w4a16_nt2_fused_swiglu_seq_kernel[grid](
+            x_c, w_nt2, scales_t, zeros_adj_t, out,
+            M, inter, K, x_c.stride(0), out.stride(0),
+            BLOCK_M=bm, BLOCK_N=bn,
+            EVEN_M=(M % bm == 0), EVEN_N=(inter % bn == 0),
+            num_warps=4, num_stages=4,
+        )
+        return out
+
+    # M >= 48 (B=64 i caly prefill 64..8192): Fused W4A16 SwiGLU (-46% peak VRAM, 1.09x-1.34x vs Marlin)
+    if x_2d.dtype == torch.float16 and M >= 48:
+        x_c = x_2d if x_2d.is_contiguous() else x_2d.contiguous()
+        out = torch.empty((M, inter), device=x_c.device, dtype=torch.float16)
+        bm, bn, nw, ns = 64, 128, 8, 3
         grid = (triton.cdiv(M, bm) * triton.cdiv(inter, bn),)
         _w4a16_nt2_fused_swiglu_kernel[grid](
             x_c, w_nt2, scales_t, zeros_adj_t, out,
@@ -870,15 +1053,14 @@ def _run_nt2_fused_swiglu_2d(
         )
         return out
 
-    # M < 64 (decode / specdec) lub BF16: ścieżka bez zmian -> zero regresji
+    # M < 48 (decode B=1..32) lub BF16: GEMM + wieloblokowe _fast_silu_and_mul_kernel
     tmp = _run_nt2_linear_2d(x_2d, w_nt2, scales_t, zeros_adj_t, None)
     out = torch.empty((M, inter), device=tmp.device, dtype=tmp.dtype)
-    if hasattr(torch.ops._C, "silu_and_mul"):
-        torch.ops._C.silu_and_mul(out, tmp)
-    else:
-        g = tmp[:, :inter].float()
-        u = tmp[:, inter:].float()
-        out.copy_((g * torch.sigmoid(g) * u).to(tmp.dtype))
+    bn_s = 128 if M == 1 else 512
+    _fast_silu_and_mul_kernel[(triton.cdiv(inter, bn_s), M)](
+        tmp, out, inter, tmp.stride(0), out.stride(0),
+        BLOCK_N=bn_s, EVEN_N=(inter % bn_s == 0), num_warps=4,
+    )
     return out
 
 
@@ -913,9 +1095,13 @@ def precompile_nt2_kernels(device: torch.device, is_fp16: bool) -> None:
     """Prekompiluje wszystkie warianty (CuTe DSL M=1 + Triton GEMV/TC/Prefill) poza CUDA Graphs."""
     act_dtype = torch.float16 if is_fp16 else torch.bfloat16
     _get_partials_buf(device, 8, 64, 16384)
-    for sk, bn_c, nw_c in ((1, 64, 4), (1, 128, 8), (7, 64, 4), (7, 128, 4), (7, 128, 8)):
+    _get_locks_buf(device, 1024)
+    for sk, bn_c, nw_c, f1k in (
+        (1, 64, 4, False), (1, 128, 8, False),
+        (7, 64, 4, True), (7, 128, 4, True), (7, 128, 8, False),
+    ):
         for hb in (False, True):
-            _compile_nt2_cute_m1(sk, hb, is_fp16, bn_c, nw_c)
+            _compile_nt2_cute_m1(sk, hb, is_fp16, bn_c, nw_c, f1k)
 
     for N, K, ms in (
         (2048, 1536, (1, 4, 8, 16, 24, 32, 64, 128, 256, 300, 512)),
@@ -933,7 +1119,7 @@ def precompile_nt2_kernels(device: torch.device, is_fp16: bool) -> None:
             if N <= 4096 and K < 8192:
                 _run_nt2_linear_2d(x, w, st, zt, b_t)
     if is_fp16:
-        for N_sw, ms_sw in ((8960, (32, 33, 64, 65)), (1408, (32, 33, 64, 65))):
+        for N_sw, ms_sw in ((8960, (1, 8, 32, 48, 64, 65)), (1408, (1, 8, 32, 48, 64, 65))):
             w_sw = torch.zeros((1536 // 2, N_sw), device=device, dtype=torch.uint8)
             st_sw = torch.ones((1536 // GROUP_SIZE, N_sw), device=device, dtype=torch.float16)
             zt_sw = torch.zeros((1536 // GROUP_SIZE, N_sw), device=device, dtype=torch.float16)
