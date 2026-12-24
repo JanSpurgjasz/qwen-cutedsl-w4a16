@@ -11,7 +11,6 @@ import uuid
 MODEL = "Qwen/Qwen2.5-7B-Instruct-AWQ"
 MAX_NEW_TOKENS = 210
 
-# ~2000-tokenowy kontekst techniczny (pokazuje realny zysk TTFT przy RAG/codingu + szybki streaming)
 DOC_CHUNK = (
     "Architectural Notes on SM 8.9 (Ada Lovelace) W4A16 LLM Inference Optimization:\n"
     "- Memory layout W_nt2 stores INT4 weights as [K // 2, N] uint8 where each byte packs two K-strided "
@@ -33,7 +32,7 @@ PROMPT = (
 )
 
 
-async def _stream_worker(mode: str, out_json: str) -> None:
+async def _stream_vllm_worker(mode: str, out_json: str) -> None:
     from vllm import SamplingParams
     from vllm.engine.arg_utils import AsyncEngineArgs
     from vllm.engine.async_llm_engine import AsyncLLMEngine
@@ -56,12 +55,8 @@ async def _stream_worker(mode: str, out_json: str) -> None:
     sp = SamplingParams(temperature=0.0, max_tokens=MAX_NEW_TOKENS)
     req_id = f"demo-{mode}-{uuid.uuid4().hex[:6]}"
 
-    events = []
-    prev_text = ""
-    prompt_tokens = 0
-    out_tokens = 0
+    events, prev_text, prompt_tokens, out_tokens, ttft = [], "", 0, 0, None
     t0 = time.perf_counter()
-    ttft = None
 
     async for req_out in engine.generate(PROMPT, sp, request_id=req_id):
         now = time.perf_counter() - t0
@@ -91,48 +86,126 @@ async def _stream_worker(mode: str, out_json: str) -> None:
     }
     with open(out_json, "w") as f:
         json.dump(payload, f, indent=2)
-
     if hasattr(engine, "shutdown"):
         engine.shutdown()
 
 
-def render_gif(marlin_data: dict, cute_data: dict, out_gif: str) -> None:
+def _stream_pytorch_worker(out_json: str) -> None:
+    import torch
+    from benchmark.bench_pytorch_baseline_7b import load_pure_pytorch_fp16_model
+
+    torch.cuda.set_per_process_memory_fraction(0.97)
+    model, tok = load_pure_pytorch_fp16_model()
+
+    # Warmup SDPA + cuBLAS
+    with torch.inference_mode():
+        w_ids = torch.randint(300, 10000, (1, 64), device="cuda", dtype=torch.long)
+        w_out = model(input_ids=w_ids, use_cache=True)
+        pkv_w = w_out.past_key_values
+        nt_w = w_out.logits[:, -1:, :].argmax(dim=-1)
+        for _ in range(8):
+            w_out = model(input_ids=nt_w, past_key_values=pkv_w, use_cache=True)
+            nt_w = w_out.logits[:, -1:, :].argmax(dim=-1)
+            pkv_w = w_out.past_key_values
+        del w_ids, w_out, pkv_w, nt_w
+    torch.cuda.empty_cache()
+    torch.cuda.synchronize()
+
+    input_ids = tok(PROMPT, return_tensors="pt").input_ids.to("cuda")
+    prompt_tokens = int(input_ids.shape[1])
+    eos_ids = {tok.eos_token_id} if tok.eos_token_id is not None else set()
+    if getattr(model.config, "eos_token_id", None) is not None:
+        cfg_eos = model.config.eos_token_id
+        eos_ids.update(cfg_eos if isinstance(cfg_eos, list) else [cfg_eos])
+
+    gen_ids, events = [], []
+    ttft = None
+
+    def _forward_last(ids, pkv=None):
+        try:
+            return model(input_ids=ids, past_key_values=pkv, use_cache=True, logits_to_keep=1)
+        except TypeError:
+            return model(input_ids=ids, past_key_values=pkv, use_cache=True)
+
+    torch.cuda.synchronize()
+    t0 = time.perf_counter()
+    with torch.inference_mode():
+        out = _forward_last(input_ids, None)
+        next_tok = out.logits[:, -1:, :].argmax(dim=-1)
+        pkv = out.past_key_values
+        tok_id = int(next_tok.item())
+        torch.cuda.synchronize()
+        ttft = time.perf_counter() - t0
+        gen_ids.append(tok_id)
+        events.append({"t": round(ttft, 4), "text": tok.decode(gen_ids, skip_special_tokens=True), "tok": 1})
+
+        for step in range(1, MAX_NEW_TOKENS):
+            if tok_id in eos_ids:
+                break
+            out = _forward_last(next_tok, pkv)
+            next_tok = out.logits[:, -1:, :].argmax(dim=-1)
+            pkv = out.past_key_values
+            tok_id = int(next_tok.item())
+            torch.cuda.synchronize()
+            now = time.perf_counter() - t0
+            gen_ids.append(tok_id)
+            events.append({
+                "t": round(now, 4),
+                "text": tok.decode(gen_ids, skip_special_tokens=True),
+                "tok": len(gen_ids),
+            })
+
+    total_t = time.perf_counter() - t0
+    out_tokens = len(gen_ids)
+    dec_t = max(total_t - ttft, 1e-6)
+    payload = {
+        "mode": "pytorch_fp16",
+        "prompt_tokens": prompt_tokens,
+        "output_tokens": out_tokens,
+        "ttft_s": round(ttft, 4),
+        "total_s": round(total_t, 4),
+        "decode_tok_s": round(max(out_tokens - 1, 1) / dec_t, 1),
+        "e2e_tok_s": round(out_tokens / max(total_t, 1e-6), 1),
+        "events": events,
+    }
+    with open(out_json, "w") as f:
+        json.dump(payload, f, indent=2)
+
+
+def render_gif_3way(pt_data: dict, marlin_data: dict, cute_data: dict, out_gif: str) -> None:
     from matplotlib import font_manager
     from PIL import Image, ImageDraw, ImageFont
 
     reg_path = font_manager.findfont("DejaVu Sans Mono")
     bold_path = font_manager.findfont("DejaVu Sans Mono:weight=bold")
 
-    f_title = ImageFont.truetype(bold_path, 17)
-    f_head = ImageFont.truetype(bold_path, 14)
-    f_meta = ImageFont.truetype(reg_path, 12)
-    f_body = ImageFont.truetype(reg_path, 13)
-    f_badge = ImageFont.truetype(bold_path, 13)
+    f_title = ImageFont.truetype(bold_path, 16)
+    f_head = ImageFont.truetype(bold_path, 13)
+    f_meta = ImageFont.truetype(reg_path, 11)
+    f_body = ImageFont.truetype(reg_path, 11)
+    f_badge = ImageFont.truetype(bold_path, 12)
 
-    W, H = 1220, 650
+    W, H = 1440, 640
     BG = (13, 17, 23)
     PANEL = (22, 27, 34)
     BORDER = (48, 54, 61)
+    ORANGE = (210, 153, 34)
     RED = (248, 81, 73)
     GREEN = (63, 185, 80)
     CYAN = (88, 166, 255)
     MUTED = (139, 148, 158)
     TEXT = (230, 237, 243)
-    YELLOW = (210, 153, 34)
 
-    fps = 24
+    fps = 16
     dt = 1.0 / fps
-    max_t = max(marlin_data["total_s"], cute_data["total_s"])
-    hold_end = 2.6  # pauza na koniec żeby widz przeczytał statystyki
-    n_frames = int((max_t + hold_end) * fps)
+    max_t = max(pt_data["total_s"], marlin_data["total_s"], cute_data["total_s"])
+    n_frames = int(max_t * fps) + 1
 
     def state_at(data, t):
-        cur_text = ""
-        cur_tok = 0
+        cur_text, cur_tok = "", 0
         for ev in data["events"]:
             if ev["t"] <= t:
-                cur_text = ev["text"]
-                cur_tok = ev["tok"]
+                cur_text, cur_tok = ev["text"], ev["tok"]
             else:
                 break
         done = t >= data["total_s"]
@@ -151,7 +224,7 @@ def render_gif(marlin_data: dict, cute_data: dict, out_gif: str) -> None:
                 status = "STREAMING"
         return cur_text, cur_tok, elapsed, status, live_dec, done
 
-    def wrap_lines(text, width=63, max_lines=24):
+    def wrap_lines(text, width=60, max_lines=25):
         lines = []
         for para in text.split("\n"):
             if not para.strip():
@@ -160,80 +233,76 @@ def render_gif(marlin_data: dict, cute_data: dict, out_gif: str) -> None:
                 lines.extend(textwrap.wrap(para, width=width, break_long_words=True, break_on_hyphens=False))
         return lines[-max_lines:]
 
-    frames = []
-    durations = []
+    panels_spec = [
+        (14, 58, 476, 626, "Pure PyTorch FP16 (transformers)", pt_data, ORANGE, "Weights: 14.2 GiB | OOM @ B=4"),
+        (489, 58, 951, 626, "AWQ-Marlin (vLLM default)", marlin_data, RED, "Weights: 5.3 GiB | Act: 1.04 GiB"),
+        (964, 58, 1426, 626, "CuTeDSL-AWQ (NT2 + SwiGLU)", cute_data, GREEN, "Weights: 5.4 GiB | Act: 0.57 GiB"),
+    ]
+
+    frames, durations = [], []
     for fi in range(n_frames + 1):
-        t = fi * dt
+        t = min(fi * dt, max_t)
         img = Image.new("RGB", (W, H), BG)
         dr = ImageDraw.Draw(img)
 
-        # Górny pasek okna
-        dr.rectangle([0, 0, W, 46], fill=(22, 27, 34))
-        dr.line([0, 46, W, 46], fill=BORDER, width=1)
+        dr.rectangle([0, 0, W, 44], fill=PANEL)
+        dr.line([0, 44, W, 44], fill=BORDER, width=1)
         for idx, col in enumerate(((255, 95, 86), (255, 189, 46), (39, 201, 63))):
-            dr.ellipse([16 + idx * 20, 17, 28 + idx * 20, 29], fill=col)
+            dr.ellipse([16 + idx * 20, 16, 28 + idx * 20, 28], fill=col)
 
         title = (
-            f"Qwen2.5-7B-Instruct-AWQ (vLLM V1, FP16, RTX 4070 Ti Super)  |  "
-            f"Real-Time 1:1 Streaming  |  Prompt: {cute_data['prompt_tokens']} tok"
+            f"Qwen2.5-7B-Instruct (RTX 4070 Ti Super 16 GB)  |  Real-Time 1:1 Streaming  |  "
+            f"Prompt: {cute_data['prompt_tokens']} tok → {MAX_NEW_TOKENS} tok"
         )
         dr.text((88, 13), title, font=f_title, fill=TEXT)
-        dr.text((W - 115, 15), f"t = {min(t, max_t):4.2f}s", font=f_head, fill=CYAN)
+        dr.text((W - 118, 14), f"t = {t:4.2f}s", font=f_head, fill=CYAN)
 
-        panels = [
-            (18, 60, 600, 634, "AWQ-Marlin (vLLM default)", marlin_data, RED, "Peak Act: 1.04 GiB"),
-            (620, 60, 1202, 634, "CuTeDSL-AWQ (NT2 + Fused SwiGLU)", cute_data, GREEN, "Peak Act: 0.57 GiB (-46%)"),
-        ]
-
-        for x0, y0, x1, y1, label, data, accent, mem_note in panels:
+        for x0, y0, x1, y1, label, data, accent, mem_note in panels_spec:
             cur_text, cur_tok, elapsed, status, live_dec, done = state_at(data, t)
-            dr.rounded_rectangle([x0, y0, x1, y1], radius=10, fill=PANEL, outline=accent if done else BORDER, width=2 if done else 1)
-
-            # Nagłówek panelu
-            dr.text((x0 + 16, y0 + 12), label, font=f_head, fill=accent)
-            dr.text((x1 - 210, y0 + 13), mem_note, font=f_meta, fill=MUTED)
-
-            # Metryki live
-            ttft_str = f"{data['ttft_s']*1000:4.0f} ms" if cur_tok > 0 else f"{elapsed*1000:4.0f} ms..."
-            e2e_rate = cur_tok / max(elapsed, 1e-4) if cur_tok > 0 else 0.0
-            meta_line = (
-                f"TTFT: {ttft_str:<10} | Decode: {live_dec:5.1f} tok/s | "
-                f"E2E: {e2e_rate:5.1f} tok/s | {cur_tok:>3}/{data['output_tokens']} tok"
+            dr.rounded_rectangle(
+                [x0, y0, x1, y1], radius=10, fill=PANEL,
+                outline=accent if done else BORDER, width=2 if done else 1,
             )
-            dr.text((x0 + 16, y0 + 36), meta_line, font=f_meta, fill=TEXT)
 
-            # Pasek postępu
-            bx0, by0, bx1, by1 = x0 + 16, y0 + 58, x1 - 16, y0 + 68
+            dr.text((x0 + 14, y0 + 11), label, font=f_head, fill=accent)
+            dr.text((x0 + 14, y0 + 30), mem_note, font=f_meta, fill=MUTED)
+
+            ttft_str = f"{data['ttft_s']*1000:4.0f}ms" if cur_tok > 0 else f"{elapsed*1000:4.0f}ms"
+            e2e_rate = cur_tok / max(elapsed, 1e-4) if cur_tok > 0 else 0.0
+            meta_line = f"TTFT:{ttft_str} | Dec:{live_dec:5.1f}/s | E2E:{e2e_rate:4.1f}/s | {cur_tok:>3}/{data['output_tokens']}"
+            dr.text((x0 + 14, y0 + 48), meta_line, font=f_meta, fill=TEXT)
+
+            bx0, by0, bx1, by1 = x0 + 14, y0 + 68, x1 - 14, y0 + 77
             dr.rounded_rectangle([bx0, by0, bx1, by1], radius=4, fill=(33, 38, 45))
             frac = cur_tok / max(data["output_tokens"], 1)
             if frac > 0:
                 dr.rounded_rectangle([bx0, by0, int(bx0 + (bx1 - bx0) * frac), by1], radius=4, fill=accent)
 
-            # Status / baner
-            st_col = accent if done else (YELLOW if cur_tok == 0 else CYAN)
-            dr.text((x0 + 16, y0 + 74), f"[{status}]", font=f_badge, fill=st_col)
+            st_col = accent if done else (ORANGE if cur_tok == 0 else CYAN)
+            dr.text((x0 + 14, y0 + 83), f"[{status}]", font=f_badge, fill=st_col)
             if done and label.startswith("CuTeDSL"):
-                ttft_gain = marlin_data["ttft_s"] / max(cute_data["ttft_s"], 1e-6)
-                dr.text((x0 + 210, y0 + 74), f"TTFT {ttft_gain:.2f}x faster than Marlin!", font=f_badge, fill=GREEN)
+                sp_pt = pt_data["total_s"] / max(cute_data["total_s"], 1e-6)
+                sp_ml_ttft = marlin_data["ttft_s"] / max(cute_data["ttft_s"], 1e-6)
+                dr.text((x0 + 165, y0 + 83), f"{sp_pt:.2f}x vs PyTorch | TTFT {sp_ml_ttft:.2f}x vs ML", font=f_badge, fill=GREEN)
 
-            dr.line([x0 + 12, y0 + 98, x1 - 12, y0 + 98], fill=BORDER, width=1)
+            dr.line([x0 + 10, y0 + 105, x1 - 10, y0 + 105], fill=BORDER, width=1)
 
-            # Ciało streamowanego tekstu
-            lines = wrap_lines(cur_text, width=66, max_lines=24)
-            yy = y0 + 108
+            lines = wrap_lines(cur_text, width=60, max_lines=25)
+            yy = y0 + 114
             for li, line in enumerate(lines):
                 cursor = " ▋" if (not done and cur_tok > 0 and li == len(lines) - 1) else ""
-                dr.text((x0 + 16, yy), line + cursor, font=f_body, fill=TEXT)
-                yy += 19
+                dr.text((x0 + 14, yy), line + cursor, font=f_body, fill=TEXT)
+                yy += 18
 
             if cur_tok == 0:
-                dots = "." * ((fi // 4) % 4)
-                dr.text((x0 + 16, y0 + 118), f"Computing 28-layer prefill ({data['prompt_tokens']} prompt tokens){dots}", font=f_body, fill=YELLOW)
+                dots = "." * ((fi // 3) % 4)
+                dr.text((x0 + 14, y0 + 122), f"Prefilling {data['prompt_tokens']} prompt tokens{dots}", font=f_body, fill=ORANGE)
 
-        frames.append(img.convert("P", palette=Image.ADAPTIVE, colors=128))
+        frames.append(img.convert("P", palette=Image.ADAPTIVE, colors=96))
         durations.append(int(dt * 1000))
 
-    # Wydłuż ostatnią klatkę zamiast powtarzać identyczne klatki (mniejszy rozmiar GIF)
+    # 3-sekundowa pauza na ostatniej klatce (bez duplikowania klatek -> mały plik GIF!)
+    durations[-1] = 3000
     frames[0].save(
         out_gif,
         save_all=True,
@@ -243,34 +312,42 @@ def render_gif(marlin_data: dict, cute_data: dict, out_gif: str) -> None:
         optimize=True,
     )
     size_mb = os.path.getsize(out_gif) / (1024 * 1024)
-    print(f"Zapisano demo GIF: {out_gif} ({size_mb:.2f} MB, {len(frames)} klatek, 1:1 real-time)")
-    print(f"  Marlin:      TTFT={marlin_data['ttft_s']*1000:.0f}ms | Total={marlin_data['total_s']:.2f}s | Decode={marlin_data['decode_tok_s']} tok/s | E2E={marlin_data['e2e_tok_s']} tok/s")
-    print(f"  CuTeDSL-AWQ: TTFT={cute_data['ttft_s']*1000:.0f}ms | Total={cute_data['total_s']:.2f}s | Decode={cute_data['decode_tok_s']} tok/s | E2E={cute_data['e2e_tok_s']} tok/s")
+    print(f"Zapisano 3-panelowy GIF: {out_gif} ({size_mb:.2f} MB, {len(frames)} klatek, 1:1 real-time)")
+    for lbl, d in (("Pure PyTorch FP16", pt_data), ("AWQ-Marlin", marlin_data), ("CuTeDSL-AWQ", cute_data)):
+        print(f"  {lbl:<18}: TTFT={d['ttft_s']*1000:4.0f}ms | Total={d['total_s']:4.2f}s | Decode={d['decode_tok_s']:5.1f} tok/s | E2E={d['e2e_tok_s']:4.1f} tok/s")
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--worker", choices=["marlin", "cutedsl"], default=None)
+    parser.add_argument("--worker", choices=["pytorch", "marlin", "cutedsl"], default=None)
     parser.add_argument("--out", type=str, default=None)
+    parser.add_argument("--reuse-vllm", action="store_true", help="Użyj zapisanych śladów marlin/cutedsl jeśli istnieją")
     args = parser.parse_args()
 
-    if args.worker:
-        asyncio.run(_stream_worker(args.worker, args.out))
+    if args.worker == "pytorch":
+        _stream_pytorch_worker(args.out)
+        return
+    if args.worker in ("marlin", "cutedsl"):
+        asyncio.run(_stream_vllm_worker(args.worker, args.out))
         return
 
     os.makedirs("assets", exist_ok=True)
     os.makedirs("results", exist_ok=True)
     data = {}
-    for mode in ("marlin", "cutedsl"):
+    for mode in ("pytorch", "marlin", "cutedsl"):
         out_j = f"results/demo_stream_{mode}.json"
+        if args.reuse_vllm and mode in ("marlin", "cutedsl") and os.path.exists(out_j):
+            print(f">>> Używam istniejącego śladu {out_j}")
+            data[mode] = json.load(open(out_j))
+            continue
         env = os.environ.copy()
         if mode == "cutedsl":
             env["CUTEDSL_FUSE_SWIGLU"] = "1"
-        print(f"\n>>> Nagrywam real-time streaming vLLM 7B: {mode} ...", flush=True)
+        print(f"\n>>> Nagrywam real-time streaming 7B: {mode} ...", flush=True)
         subprocess.run([sys.executable, __file__, "--worker", mode, "--out", out_j], env=env, check=True)
         data[mode] = json.load(open(out_j))
 
-    render_gif(data["marlin"], data["cutedsl"], "assets/demo_streaming.gif")
+    render_gif_3way(data["pytorch"], data["marlin"], data["cutedsl"], "assets/demo_streaming.gif")
 
 
 if __name__ == "__main__":

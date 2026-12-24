@@ -1,0 +1,41 @@
+{
+  "backend": "pure_pytorch_fp16_sdpa",
+  "weights_vram_gib": 14.23,
+  "prefill": {
+    "512": {
+      "ttft_ms": 119.3,
+      "tok_s": 4290.1
+    },
+    "1024": {
+      "ttft_ms": 226.1,
+      "tok_s": 4529.2
+    },
+    "2048": {
+      "ttft_ms": 468.2,
+      "tok_s": 4373.8
+    }
+  },
+  "decode_b1": {
+    "ctx64_gen128_tok_s": 28.46,
+    "ms_per_tok": 35.14
+  },
+  "pareto_cold": {
+    "1": {
+      "total_tok_s": 271.6,
+      "e2e_interactivity": 30.18,
+      "ttft_ms": 201.1,
+      "e2e_s": 4.24,
+      "peak_vram_gib": 14.95
+    },
+    "2": {
+      "total_tok_s": 478.9,
+      "e2e_interactivity": 26.6,
+      "ttft_ms": 588.7,
+      "e2e_s": 4.81,
+      "peak_vram_gib": 14.95
+    },
+    "4": {
+      "oom": true
+    }
+  }
+}

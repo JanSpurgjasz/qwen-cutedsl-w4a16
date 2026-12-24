@@ -649,6 +649,14 @@ def _run_nt2_linear_2d(
     if M == 1:
         if N > 4608:
             out = torch.empty((1, N), device=x_c.device, dtype=act_dtype)
+            if N % 4 == 0:
+                # CuTe DSL v2 (bn=128, nw=8, sk=1): 613.9 GB/s (98.8% SoL, 1.09x vs Marlin na 28L)
+                partials = _get_partials_buf(x_c.device, 1, 1, N)
+                _compile_nt2_cute_m1(1, b is not None, is_fp16, 128, 8)(
+                    x_c, w_nt2.view(torch.int32), scales_t, zeros_adj_t,
+                    b if b is not None else out[0], out, partials,
+                )
+                return out
             bn = 128
             _w4a16_nt2_gemv_m1_kernel[(triton.cdiv(N, bn),)](
                 x_c, w_nt2, scales_t, zeros_adj_t, b if b is not None else out, out,
@@ -905,7 +913,7 @@ def precompile_nt2_kernels(device: torch.device, is_fp16: bool) -> None:
     """Prekompiluje wszystkie warianty (CuTe DSL M=1 + Triton GEMV/TC/Prefill) poza CUDA Graphs."""
     act_dtype = torch.float16 if is_fp16 else torch.bfloat16
     _get_partials_buf(device, 8, 64, 16384)
-    for sk, bn_c, nw_c in ((1, 64, 4), (7, 64, 4), (7, 128, 4), (7, 128, 8)):
+    for sk, bn_c, nw_c in ((1, 64, 4), (1, 128, 8), (7, 64, 4), (7, 128, 4), (7, 128, 8)):
         for hb in (False, True):
             _compile_nt2_cute_m1(sk, hb, is_fp16, bn_c, nw_c)
 
