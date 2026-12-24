@@ -1,0 +1,11 @@
+{
+  "mode": "marlin",
+  "prefill_32k_tokens": 32000,
+  "prefill_32k_ms": 8566.3,
+  "prefill_32k_tok_s": 3735.6,
+  "decode_b1_ctx64_tok_s": 109.44,
+  "decode_b1_ctx64_ms_per_tok": 9.138,
+  "decode_b1_ctx32k_tok_s": 52.87,
+  "decode_b1_ctx32k_ms_per_tok": 18.913,
+  "e2e_32k_plus_128_s": 10.97
+}

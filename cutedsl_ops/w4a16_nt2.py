@@ -198,25 +198,38 @@ def quantize_w4a16_g128_nt2(
 # =====================================================================
 @cute.kernel
 def _w4a16_nt2_cute_m1_sk_kernel(
-    x: cute.Tensor,            # [1, K]         fp16/bf16
-    w_u32: cute.Tensor,        # [K // 2, N//4] int32 (widok .view(int32) na w_nt2)
-    scales_t: cute.Tensor,     # [G, N]         fp16
-    zeros_adj_t: cute.Tensor,  # [G, N]         fp16
-    bias: cute.Tensor,         # [N]            fp16/bf16
-    out: cute.Tensor,          # [1, N]         fp16/bf16 (używane gdy split_k == 1)
-    partials: cute.Tensor,     # [SK, 1, N]     fp32      (używane gdy split_k > 1)
+    x: cute.Tensor,
+    w_u32: cute.Tensor,
+    scales_t: cute.Tensor,
+    zeros_adj_t: cute.Tensor,
+    bias: cute.Tensor,
+    out: cute.Tensor,
+    partials: cute.Tensor,
     split_k: Constexpr[int],
     has_bias: Constexpr[bool],
     is_fp16: Constexpr[bool],
+    bn: Constexpr[int],
+    num_warps: Constexpr[int],
 ):
     tidx, _, _ = cute.arch.thread_idx()
     bidx, bidy, _ = cute.arch.block_idx()
 
-    n_lane = tidx % 8
-    k_in_warp = (tidx % 32) // 8
-    warp_id = tidx // 32
+    # bn=128: 32 watki x 4B = 128B pelna linia cache (0 intra-warp shuffle)
+    # bn=64 : 16 watkow x 4B = 64B x 2 po K (1 butterfly shuffle) -> 2x wiecej blokow dla waskich warstw
+    if cutlass.const_expr(bn == 128):
+        n_lane = tidx % 32
+        k_in_warp = Int32(0)
+        col_u = bidx * 32 + n_lane
+        r_start = Int32(0)
+        r_limit = Int32(64)
+    else:
+        n_lane = tidx % 16
+        k_in_warp = (tidx % 32) // 16
+        col_u = bidx * 16 + n_lane
+        r_start = k_in_warp * 32
+        r_limit = Int32(32)
 
-    col_u = bidx * 8 + n_lane
+    warp_id = tidx // 32
     col0 = col_u * 4
     N_u32 = w_u32.shape[1]
     num_groups = w_u32.shape[0] // 64
@@ -228,64 +241,73 @@ def _w4a16_nt2_cute_m1_sk_kernel(
         g_end = num_groups
 
     smem = cute_mem.SmemAllocator()
-    s_acc = smem.allocate_tensor(Float32, cute.make_layout((4, 32)), byte_alignment=16)
+    s_acc = smem.allocate_tensor(Float32, cute.make_layout((num_warps, bn)), byte_alignment=16)
 
+    a0 = Float32(0.0); a1 = Float32(0.0); a2 = Float32(0.0); a3 = Float32(0.0)
     if col_u < N_u32:
-        a0 = Float32(0.0); a1 = Float32(0.0); a2 = Float32(0.0); a3 = Float32(0.0)
-        r_start = k_in_warp * 16
         g = g_start + warp_id
         while g < g_end:
-            s_vec = cute.local_tile(scales_t[g, None], (4,), (col_u,)).load().to(Float32)
-            za_vec = cute.local_tile(zeros_adj_t[g, None], (4,), (col_u,)).load().to(Float32)
-            s0 = s_vec[0]; s1 = s_vec[1]; s2 = s_vec[2]; s3 = s_vec[3]
-            z0 = za_vec[0] + Float32(16.0) * s0
-            z1 = za_vec[1] + Float32(16.0) * s1
-            z2 = za_vec[2] + Float32(16.0) * s2
-            z3 = za_vec[3] + Float32(16.0) * s3
-
             g0 = Float32(0.0); g1 = Float32(0.0); g2 = Float32(0.0); g3 = Float32(0.0)
             xs = Float32(0.0)
             w_base = g * 64 + r_start
             x_base = g * 128 + r_start
 
+            # 4-wierszowy batching odczytow globalnych przed ALU (ukrycie latencji GDDR6X)
             rb = Int32(0)
-            while rb < 16:
-                for ri in cutlass.range_constexpr(4):
-                    r = rb + ri
-                    u = w_u32[w_base + r, col_u]
-                    ql0 = Float32(u & 15);           qh0 = Float32((u >> 4) & 15)
-                    ql1 = Float32((u >> 8) & 15);    qh1 = Float32((u >> 12) & 15)
-                    ql2 = Float32((u >> 16) & 15);   qh2 = Float32((u >> 20) & 15)
-                    ql3 = Float32((u >> 24) & 15);   qh3 = Float32((u >> 28) & 15)
+            while rb < r_limit:
+                u0 = w_u32[w_base + rb + 0, col_u]
+                u1 = w_u32[w_base + rb + 1, col_u]
+                u2 = w_u32[w_base + rb + 2, col_u]
+                u3 = w_u32[w_base + rb + 3, col_u]
 
-                    xl = Float32(x[0, x_base + r])
-                    xh = Float32(x[0, x_base + 64 + r])
-                    xs = xs + xl + xh
-                    g0 = g0 + xl * ql0 + xh * qh0
-                    g1 = g1 + xl * ql1 + xh * qh1
-                    g2 = g2 + xl * ql2 + xh * qh2
-                    g3 = g3 + xl * ql3 + xh * qh3
+                xl0 = Float32(x[0, x_base + rb + 0]); xh0 = Float32(x[0, x_base + 64 + rb + 0])
+                xl1 = Float32(x[0, x_base + rb + 1]); xh1 = Float32(x[0, x_base + 64 + rb + 1])
+                xl2 = Float32(x[0, x_base + rb + 2]); xh2 = Float32(x[0, x_base + 64 + rb + 2])
+                xl3 = Float32(x[0, x_base + rb + 3]); xh3 = Float32(x[0, x_base + 64 + rb + 3])
+                xs = xs + xl0 + xh0 + xl1 + xh1 + xl2 + xh2 + xl3 + xh3
+
+                g0 = g0 + xl0 * Float32(u0 & 15) + xh0 * Float32((u0 >> 4) & 15)
+                g1 = g1 + xl0 * Float32((u0 >> 8) & 15) + xh0 * Float32((u0 >> 12) & 15)
+                g2 = g2 + xl0 * Float32((u0 >> 16) & 15) + xh0 * Float32((u0 >> 20) & 15)
+                g3 = g3 + xl0 * Float32((u0 >> 24) & 15) + xh0 * Float32((u0 >> 28) & 15)
+
+                g0 = g0 + xl1 * Float32(u1 & 15) + xh1 * Float32((u1 >> 4) & 15)
+                g1 = g1 + xl1 * Float32((u1 >> 8) & 15) + xh1 * Float32((u1 >> 12) & 15)
+                g2 = g2 + xl1 * Float32((u1 >> 16) & 15) + xh1 * Float32((u1 >> 20) & 15)
+                g3 = g3 + xl1 * Float32((u1 >> 24) & 15) + xh1 * Float32((u1 >> 28) & 15)
+
+                g0 = g0 + xl2 * Float32(u2 & 15) + xh2 * Float32((u2 >> 4) & 15)
+                g1 = g1 + xl2 * Float32((u2 >> 8) & 15) + xh2 * Float32((u2 >> 12) & 15)
+                g2 = g2 + xl2 * Float32((u2 >> 16) & 15) + xh2 * Float32((u2 >> 20) & 15)
+                g3 = g3 + xl2 * Float32((u2 >> 24) & 15) + xh2 * Float32((u2 >> 28) & 15)
+
+                g0 = g0 + xl3 * Float32(u3 & 15) + xh3 * Float32((u3 >> 4) & 15)
+                g1 = g1 + xl3 * Float32((u3 >> 8) & 15) + xh3 * Float32((u3 >> 12) & 15)
+                g2 = g2 + xl3 * Float32((u3 >> 16) & 15) + xh3 * Float32((u3 >> 20) & 15)
+                g3 = g3 + xl3 * Float32((u3 >> 24) & 15) + xh3 * Float32((u3 >> 28) & 15)
                 rb = rb + 4
 
-            a0 = a0 + g0 * s0 + xs * z0
-            a1 = a1 + g1 * s1 + xs * z1
-            a2 = a2 + g2 * s2 + xs * z2
-            a3 = a3 + g3 * s3 + xs * z3
-            g = g + 4
+            # Opozniony odczyt scales/zeros po petli wewnetrznej -> tylko ~38 rejestrow/watek!
+            s_vec = cute.local_tile(scales_t[g, None], (4,), (col_u,)).load().to(Float32)
+            za_vec = cute.local_tile(zeros_adj_t[g, None], (4,), (col_u,)).load().to(Float32)
+            a0 = a0 + g0 * s_vec[0] + xs * (za_vec[0] + Float32(16.0) * s_vec[0])
+            a1 = a1 + g1 * s_vec[1] + xs * (za_vec[1] + Float32(16.0) * s_vec[1])
+            a2 = a2 + g2 * s_vec[2] + xs * (za_vec[2] + Float32(16.0) * s_vec[2])
+            a3 = a3 + g3 * s_vec[3] + xs * (za_vec[3] + Float32(16.0) * s_vec[3])
+            g = g + num_warps
 
-        for sh in cutlass.range_constexpr(2):
-            off = 8 << sh
-            a0 = a0 + cute.arch.shuffle_sync_bfly(a0, off)
-            a1 = a1 + cute.arch.shuffle_sync_bfly(a1, off)
-            a2 = a2 + cute.arch.shuffle_sync_bfly(a2, off)
-            a3 = a3 + cute.arch.shuffle_sync_bfly(a3, off)
+    if cutlass.const_expr(bn == 64):
+        a0 = a0 + cute.arch.shuffle_sync_bfly(a0, 16)
+        a1 = a1 + cute.arch.shuffle_sync_bfly(a1, 16)
+        a2 = a2 + cute.arch.shuffle_sync_bfly(a2, 16)
+        a3 = a3 + cute.arch.shuffle_sync_bfly(a3, 16)
 
-        if k_in_warp == 0:
-            lc = n_lane * 4
-            s_acc[warp_id, lc + 0] = a0
-            s_acc[warp_id, lc + 1] = a1
-            s_acc[warp_id, lc + 2] = a2
-            s_acc[warp_id, lc + 3] = a3
+    if col_u < N_u32 and k_in_warp == 0:
+        lc = n_lane * 4
+        s_acc[warp_id, lc + 0] = a0
+        s_acc[warp_id, lc + 1] = a1
+        s_acc[warp_id, lc + 2] = a2
+        s_acc[warp_id, lc + 3] = a3
 
     cute.arch.barrier()
 
@@ -294,6 +316,8 @@ def _w4a16_nt2_cute_m1_sk_kernel(
         for j in cutlass.range_constexpr(4):
             bv = Float32(bias[col0 + j]) if cutlass.const_expr(has_bias and split_k == 1) else Float32(0.0)
             val = s_acc[0, lc + j] + s_acc[1, lc + j] + s_acc[2, lc + j] + s_acc[3, lc + j] + bv
+            if cutlass.const_expr(num_warps == 8):
+                val = val + s_acc[4, lc + j] + s_acc[5, lc + j] + s_acc[6, lc + j] + s_acc[7, lc + j]
             if cutlass.const_expr(split_k == 1):
                 if cutlass.const_expr(is_fp16):
                     out[0, col0 + j] = Float16(val)
@@ -308,15 +332,19 @@ def _launch_nt2_cute_m1_sk(
     x: cute.Tensor, w_u32: cute.Tensor, st: cute.Tensor, zt: cute.Tensor,
     b: cute.Tensor, out: cute.Tensor, partials: cute.Tensor, stream,
     split_k: Constexpr[int], has_bias: Constexpr[bool], is_fp16: Constexpr[bool],
+    bn: Constexpr[int], num_warps: Constexpr[int],
 ):
-    gx = (w_u32.shape[1] + 7) // 8
-    _w4a16_nt2_cute_m1_sk_kernel(x, w_u32, st, zt, b, out, partials, split_k, has_bias, is_fp16).launch(
-        grid=(gx, split_k, 1), block=(128, 1, 1), smem=4 * 32 * 4, stream=stream
+    u32_per_blk = bn // 4
+    gx = (w_u32.shape[1] + u32_per_blk - 1) // u32_per_blk
+    _w4a16_nt2_cute_m1_sk_kernel(
+        x, w_u32, st, zt, b, out, partials, split_k, has_bias, is_fp16, bn, num_warps
+    ).launch(
+        grid=(gx, split_k, 1), block=(num_warps * 32, 1, 1), smem=num_warps * bn * 4, stream=stream
     )
 
 
-@lru_cache(maxsize=32)
-def _compile_nt2_cute_m1(split_k: int, has_bias: bool, is_fp16: bool):
+@lru_cache(maxsize=64)
+def _compile_nt2_cute_m1(split_k: int, has_bias: bool, is_fp16: bool, bn: int = 128, num_warps: int = 4):
     n = cute.sym_int(divisibility=4)
     n_u32 = cute.sym_int()
     k = cute.sym_int(divisibility=GROUP_SIZE)
@@ -333,7 +361,7 @@ def _compile_nt2_cute_m1(split_k: int, has_bias: bool, is_fp16: bool):
     stream = cute.runtime.make_fake_stream(use_tvm_ffi_env_stream=True)
     return cute.compile(
         _launch_nt2_cute_m1_sk, f_x, f_w, f_st, f_zt, f_b, f_o, f_p, stream,
-        split_k, has_bias, is_fp16, options="--enable-tvm-ffi",
+        split_k, has_bias, is_fp16, bn, num_warps, options="--enable-tvm-ffi",
     )
 
 
@@ -630,10 +658,20 @@ def _run_nt2_linear_2d(
             return out
 
         if N % 4 == 0:
-            sk = min(8, K // GROUP_SIZE)
+            num_groups = K // GROUP_SIZE
+            sk = min(7, num_groups)
+            if K >= 8192:
+                # down_proj (18944 / 8960): 128B koalescencja, 8 warpow, sk=7 (196 blokow = 2.97 fal)
+                bn_c, nw_c = 128, 8
+            elif N > 4096:
+                # qkv 7B (4608): 128B koalescencja, 4 warpy, sk=7 -> 1.02x vs Marlin
+                bn_c, nw_c = 128, 4
+            else:
+                # o_proj / qkv 1.5B (<=4096): 64B koalescencja, 4 warpy, sk=7 -> 1.03x vs Marlin
+                bn_c, nw_c = 64, 4
             out = torch.empty((1, N), device=x_c.device, dtype=act_dtype)
             partials = _get_partials_buf(x_c.device, sk, 1, N)
-            _compile_nt2_cute_m1(sk, b is not None, is_fp16)(
+            _compile_nt2_cute_m1(sk, b is not None, is_fp16, bn_c, nw_c)(
                 x_c, w_nt2.view(torch.int32), scales_t, zeros_adj_t,
                 b if b is not None else out[0], out, partials,
             )
@@ -867,9 +905,9 @@ def precompile_nt2_kernels(device: torch.device, is_fp16: bool) -> None:
     """Prekompiluje wszystkie warianty (CuTe DSL M=1 + Triton GEMV/TC/Prefill) poza CUDA Graphs."""
     act_dtype = torch.float16 if is_fp16 else torch.bfloat16
     _get_partials_buf(device, 8, 64, 16384)
-    for sk in (1, 4, 8):
+    for sk, bn_c, nw_c in ((1, 64, 4), (7, 64, 4), (7, 128, 4), (7, 128, 8)):
         for hb in (False, True):
-            _compile_nt2_cute_m1(sk, hb, is_fp16)
+            _compile_nt2_cute_m1(sk, hb, is_fp16, bn_c, nw_c)
 
     for N, K, ms in (
         (2048, 1536, (1, 4, 8, 16, 24, 32, 64, 128, 256, 300, 512)),

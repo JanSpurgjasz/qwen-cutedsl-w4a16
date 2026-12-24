@@ -1,0 +1,11 @@
+{
+  "mode": "cutedsl",
+  "prefill_32k_tokens": 32000,
+  "prefill_32k_ms": 7095.0,
+  "prefill_32k_tok_s": 4510.2,
+  "decode_b1_ctx64_tok_s": 106.32,
+  "decode_b1_ctx64_ms_per_tok": 9.406,
+  "decode_b1_ctx32k_tok_s": 82.21,
+  "decode_b1_ctx32k_ms_per_tok": 12.165,
+  "e2e_32k_plus_128_s": 8.64
+}

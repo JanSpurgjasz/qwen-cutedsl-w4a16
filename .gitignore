@@ -14,3 +14,7 @@ id_ed25519*
 *.ncu-rep*
 *.nsys-rep*
 results/*.tmp
+scratch/
+*.ncu-rep
+*.ncu-repz
+results/vllm_trace_*/
