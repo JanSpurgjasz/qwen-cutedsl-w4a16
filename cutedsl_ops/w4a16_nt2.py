@@ -679,8 +679,8 @@ def _select_nt2_tc_cfg(M: int, N: int, K: int) -> tuple[int, int, int, int, int,
         if N > 4096:
             # qkv 7B B=32: 1.11x vs Marlin
             return bm, 64, 64, 4, 3, min(4, num_groups)
-        # o_proj B=32: 1.09x vs Marlin
-        return bm, 64, 64, 4, 3, 1
+        # o_proj B=32: 1-kernel Split-K sk=2 -> 15.4us (1.17x vs Marlin)
+        return bm, 64, 64, 4, 3, min(2, num_groups)
 
     if M <= 64:
         if K >= 8192 and N <= 4096:
@@ -792,7 +792,7 @@ def _run_nt2_linear_2d(
         return out
 
     partials = _get_partials_buf(x_c.device, sk, M, N)
-    use_1k = (M <= 16)
+    use_1k = (M <= 16) or (M <= 48 and K < 8192)
     _w4a16_nt2_tc_kernel[grid](
         x_c, w_nt2, scales_t, zeros_adj_t, b if (use_1k and b is not None) else partials, partials,
         out, locks,
