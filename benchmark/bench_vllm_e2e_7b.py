@@ -23,7 +23,7 @@ def run_worker(mode: str, out_json: str) -> None:
         dtype="float16",
         quantization=quant,
         max_model_len=4352,
-        gpu_memory_utilization=0.85,
+        gpu_memory_utilization=0.78,
         enable_prefix_caching=False,
         enforce_eager=False,
     )

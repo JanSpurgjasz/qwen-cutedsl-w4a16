@@ -65,14 +65,14 @@ Measured end-to-end in **vLLM V1** (`v0.35.0`, FP16, `torch.compile` + FULL/PIEC
 
 | Workload (`Qwen2.5-7B-Instruct`, pure FP16 activations) | Pure PyTorch FP16 | vLLM AWQ-Marlin | **vLLM CuTeDSL-AWQ** | Speedup vs Marlin / PyTorch |
 | :--- | :---: | :---: | :---: | :---: |
-| **Prefill 512** (`2048 tok`) | `4,290.1 tok/s` | `5,605.4 tok/s` | **`7,314.1 tok/s`** | **`1.30×` / `1.70×`** |
-| **Prefill 1024** (`4096 tok`) | `4,529.2 tok/s` | `5,626.8 tok/s` | **`7,452.5 tok/s`** | **`1.32×` / `1.65×`** |
-| **Prefill 2048** (`4096 tok`) | `4,373.8 tok/s` | `5,755.3 tok/s` | **`7,174.1 tok/s`** | **`1.25×` / `1.64×`** |
-| **Prefill 4096** (`8192 tok`) | **OOM** | `5,509.3 tok/s` | **`6,861.2 tok/s`** | **`1.25×`** |
+| **Prefill 512** (`2048 tok`) | `4,290.1 tok/s` | `5,612.8 tok/s` | **`7,629.0 tok/s`** | **`1.36×` / `1.78×`** |
+| **Prefill 1024** (`4096 tok`) | `4,529.2 tok/s` | `5,590.2 tok/s` | **`7,799.1 tok/s`** | **`1.40×` / `1.72×`** |
+| **Prefill 2048** (`4096 tok`) | `4,373.8 tok/s` | `5,545.5 tok/s` | **`7,559.3 tok/s`** | **`1.36×` / `1.73×`** |
+| **Prefill 4096** (`8192 tok`) | **OOM** | `5,499.2 tok/s` | **`7,109.0 tok/s`** | **`1.29×`** |
 | **Prefill 32k PDF** (`32,000 tok`, 1 user) | **OOM** | `3,735.6 tok/s` (`8.57 s`) | **`4,510.2 tok/s` (`7.09 s`)** | **`1.21×`** (`-1.48 s` TTFT) |
 | **E2E 32k PDF + 128-tok answer** (1 user) | **OOM** | `10.97 s` | **`8.64 s`** | **`1.27×`** (`-2.33 s`) |
-| **Pure Decode `B = 1`** (`ctx=64, gen=128`) | `28.5 tok/s` | `113.3 tok/s` | **`97.9 tok/s`** | **`0.86×`** / **`3.44×`** |
-| **Pure Decode `B = 8 / 16 / 32 / 64`** | **OOM @ B=4** | `883 / 1,798 / 3,121 / 4,144 tok/s` | **`792 / 1,509 / 2,920 / 4,113 tok/s`** | `0.90× / 0.84× / 0.94× /` **`0.99×`** |
+| **Pure Decode `B = 1`** (`ctx=64, gen=128`) | `28.5 tok/s` | `115.2 tok/s` | **`110.3 tok/s`** | **`0.96×`** / **`3.88×`** |
+| **Pure Decode `B = 8 / 16 / 32 / 64`** | **OOM @ B=4** | `903 / 1,666 / 3,050 / 4,015 tok/s` | **`849 / 1,632 / 3,031 / 4,481 tok/s`** | `0.94× / 0.98× / 0.99× /` **`1.12×`** |
 
 > **Why peak activation VRAM drops by 46% without touching precision:** Both vLLM backends keep activations in full **FP16** (`W4A16`). In standard vLLM/Marlin, `gate_up_proj` writes a `[M, 37888]` FP16 tensor to VRAM (`155 MB` at `M=2048`) before `silu_and_mul` reads it back. Our `w4a16_nt2_fused_swiglu` computes `SiLU(gate) * up` inside registers and writes `[M, 18944]` directly, freeing **480 MiB** of transient VRAM (`1.04 → 0.57 GiB`) and expanding KV cache headroom at 4096 context from **119,808 → 130,048 tokens** (**+8.5%–9.5%**).
 
