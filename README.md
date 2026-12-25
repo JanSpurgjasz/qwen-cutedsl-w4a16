@@ -3,9 +3,9 @@
 Custom **CuTe DSL + Triton + inline PTX** **W4A16** (INT4 weights, **pure FP16 activations — no activation quantization**, `group_size=128`) inference backend and drop-in **vLLM V1 quantization plugin** (`--quantization cutedsl_awq`) targeting **NVIDIA Ada Lovelace (SM 8.9)** — benchmarked on **Qwen2.5-7B-Instruct** and **Qwen2.5-1.5B-Instruct** (RTX 4070 Ti Super, 16 GB).
 
 Compared against both **Pure PyTorch FP16 (`transformers`)** and vLLM's default **AWQ-Marlin** backend:
-* **~3.9×–4.1× faster 1-user decode** (`28.5 → 112–117 tok/s`), **-62% weight VRAM** (`14.23 → 5.40 GiB`), and **13.7× higher max cold throughput** vs Pure PyTorch FP16 (which hits **OOM at `B = 4`** on 16 GB).
-* **1.29×–1.43× faster end-to-end prefill** (**1.21× on 32k-token PDFs**), **1.67× higher cold Pareto throughput (`B = 64`)**, and **1.18× higher prefix-cached throughput (`18,842 tok/s`)** vs **AWQ-Marlin**.
-* **-46% peak activation VRAM** (`1.04 → 0.57 GiB`) achieved purely through **Fused W4A16 SwiGLU** (eliminating the `[M, 37888]` intermediate MLP buffer — **zero activation quantization**) with **zero accuracy loss** across WikiText-2, GSM8K, ARC-Challenge, and GPQA-Diamond.
+* **3.88× faster 1-user decode** (`28.5 → 110.3 tok/s`), **-62% weight VRAM** (`14.23 → 5.40 GiB`), and **13.7× higher max cold throughput** vs Pure PyTorch FP16 (which hits **OOM at `B = 4`** on 16 GB).
+* **1.29×–1.40× faster end-to-end prefill** (**1.21× on 32k-token PDFs**), **1.12× faster batched decode at `B = 64`** (`4,015 → 4,481 tok/s`), **1.67× higher cold Pareto throughput (`B = 64`)**, and **1.18× higher prefix-cached throughput (`18,842 tok/s`)** vs **AWQ-Marlin**.
+* **-45% peak activation VRAM** (`1.04 → 0.57 GiB`) and **-16% CUDA Graph memory** (`0.49 → 0.41 GiB`) achieved purely through **Fused W4A16 SwiGLU** (eliminating the `[M, 37888]` intermediate MLP buffer — **zero activation quantization**), expanding KV cache capacity by **+8.5%–10.4%** with **zero accuracy loss** across WikiText-2, GSM8K, ARC-Challenge, and GPQA-Diamond.
 
 ---
 
@@ -74,13 +74,19 @@ Measured end-to-end in **vLLM V1** (`v0.35.0`, FP16, `torch.compile` + FULL/PIEC
 | **Pure Decode `B = 1`** (`ctx=64, gen=128`) | `28.5 tok/s` | `115.2 tok/s` | **`110.3 tok/s`** | **`0.96×`** / **`3.88×`** |
 | **Pure Decode `B = 8 / 16 / 32 / 64`** | **OOM @ B=4** | `903 / 1,666 / 3,050 / 4,015 tok/s` | **`849 / 1,632 / 3,031 / 4,481 tok/s`** | `0.94× / 0.98× / 0.99× /` **`1.12×`** |
 
-> **Why peak activation VRAM drops by 46% without touching precision:** Both vLLM backends keep activations in full **FP16** (`W4A16`). In standard vLLM/Marlin, `gate_up_proj` writes a `[M, 37888]` FP16 tensor to VRAM (`155 MB` at `M=2048`) before `silu_and_mul` reads it back. Our `w4a16_nt2_fused_swiglu` computes `SiLU(gate) * up` inside registers and writes `[M, 18944]` directly, freeing **480 MiB** of transient VRAM (`1.04 → 0.57 GiB`) and expanding KV cache headroom at 4096 context from **119,808 → 130,048 tokens** (**+8.5%–9.5%**).
+> **Why peak activation VRAM drops by 45% without touching precision:** Both vLLM backends keep activations in full **FP16** (`W4A16`). In standard vLLM/Marlin, `gate_up_proj` writes a `[M, 37888]` FP16 tensor to VRAM (`155 MB` at `M=2048`) before `silu_and_mul` reads it back. Our `w4a16_nt2_fused_swiglu` computes `SiLU(gate) * up` inside registers and writes `[M, 18944]` directly, freeing **480 MiB** of transient VRAM (`1.04 → 0.57 GiB`) and trimming CUDA Graph memory (`0.49 → 0.41 GiB`). At `4,352` max context this expands KV cache capacity from **98,304 → 108,544 tokens (+10.4%)** at `gpu_memory_utilization=0.78` (and **119,808 → 130,048 tokens, +8.5%** at `0.85`). *(Note: 32k-PDF rows were measured separately with `max_model_len=32768`; the tok/s drop at 32k reflects $O(L^2)$ FlashAttention-2 compute scaling, while our GEMM savings remain constant at ~0.045 ms/tok.)*
+
+![Decode Batch Scaling (B=1..64) on Qwen2.5-7B](assets/decode_batch_scaling_7b.png)
+
+![VRAM & KV-Cache Budget Breakdown on 16 GB GPU](assets/vram_kv_budget_7b.png)
 
 ---
 
 ## Inside the Kernel: Silicon Architecture & `ncu` / `nsys` Profiling (SM 8.9)
 
 Using `vLLM torch.profiler`, **NVIDIA Nsight Systems (`nsys`)**, and **NVIDIA Nsight Compute (`ncu`)** on cold DRAM (measured Speed-of-Light copy ceiling on RTX 4070 Ti Super: **`621.2 GB/s`** vs 672 GB/s theoretical), we diagnosed and eliminated the exact memory bottlenecks in our `M=1` CuTe DSL decode kernels across all 4 projection shapes (`gate_up`, `down`, `qkv`, `o`):
+
+![SM 8.9 Roofline Analysis on RTX 4070 Ti Super](assets/roofline_sm89.png)
 
 ![Inside CuTe DSL v2 W4A16 Decode Kernel Architecture](assets/kernel_architecture_blog.png)
 
@@ -131,9 +137,11 @@ All kernels are verified against FP32 reference dequantization within **`rtol=1e
 2. **Bit-Exact Inline PTX Register Dequantization (`lop3.b32 + fma.rn.f16x2`):** Unpacks INT4 directly into the FP16 mantissa of `16.0` (`0x4C00`) in 2 register-to-register instructions with zero SMEM roundtrips.
 3. **Fused W4A16 SwiGLU (`SiLU(X @ W_gate) * (X @ W_up)`):** Wired into vLLM's `GLUFuser` via `torch.library.custom_op` (`qwen_hybrid::w4a16_nt2_fused_swiglu`), compatible with `torch.compile` and CUDA Graphs (`CUTEDSL_FUSE_SWIGLU=0|1`, enabled by default).
 4. **Hybrid SM 8.9 Router (`cutedsl_ops/w4a16_nt2.py`):**
-   * **`M = 1`:** CuTe DSL v2 (`bn=128/64`, `nw=4/8`, `sk=1` for `gate_up` @ `613.9 GB/s`, `sk=7` for `down/qkv/o`).
-   * **`M = 2..24` (Decode / SpecDec):** L2-resident small tiles (`16×32 sk=1` for `qkv`, `16×64 hk=32 sk=4..6` for `o / down`).
-   * **`M >= 25` / Prefill (`M = 64..8192`):** Tensor Core FP16-accumulated within `K=128` groups + FP32 outer accumulator (bypassing GeForce Ada's 50% FP32-accum Tensor Core throttle → ~117 TFLOPS) + Fused SwiGLU.
+   * **`M = 1`:** CuTe DSL v2 (`bn=128/64`, `nw=4/8`, `sk=1` for `gate_up` @ `613.9 GB/s`, **1-kernel Split-K** with self-resetting GPU semaphore for `qkv/o`, 2-kernel `sk=7` for `down`) + multi-block `_fast_silu_and_mul_kernel` (`3.1×` faster than vLLM's 1-block SiLU at `M=1`).
+   * **`M = 2..16` (Low-Batch Decode / SpecDec):** **1-kernel Split-K** Triton Tensor Core tiles (`16×64`, `hk=64`, `w=4`, `sk=7/8` for `down/qkv/o`, eliminating 84 epilogue launches per token).
+   * **`M = 17..48`:** `32×64` TC tiles with 1-kernel Split-K for `qkv` (`sk=4`) and `o` (`sk=2`, `1.17×` vs Marlin), 2-kernel `sk=2` for `down`, plus **sequential low-register Fused SwiGLU (`32×64, s=4`)** for `M = 25..47`.
+   * **`M = 49..64`:** Cold-DRAM tuned `64×128 sk=4` (`down`, `1.22×`), `32×64 sk=1/2` (`o`/`qkv`, `1.15×–1.22×`), and parallel `64×128` Fused SwiGLU (`1.12×` E2E at `B = 64`).
+   * **Prefill (`M >= 65..8192`):** Tensor Core FP16-accumulated within `K=128` groups + FP32 outer accumulator (bypassing GeForce Ada's 50% FP32-accum Tensor Core throttle → **`112.8–122.1 TFLOPS`** measured in `ncu`) + parallel `64×128` Fused SwiGLU.
 
 ---
 
