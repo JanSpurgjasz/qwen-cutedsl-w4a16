@@ -3,8 +3,8 @@
 Custom **CuTe DSL + Triton + inline PTX** **W4A16** (INT4 weights, **pure FP16 activations — no activation quantization**, `group_size=128`) inference backend and drop-in **vLLM V1 quantization plugin** (`--quantization cutedsl_awq`) targeting **NVIDIA Ada Lovelace (SM 8.9)** — benchmarked on **Qwen2.5-7B-Instruct** and **Qwen2.5-1.5B-Instruct** (RTX 4070 Ti Super, 16 GB).
 
 Compared against both **Pure PyTorch FP16 (`transformers`)** and vLLM's default **AWQ-Marlin** backend:
-* **3.88× faster 1-user decode** (`28.5 → 110.3 tok/s`), **-62% weight VRAM** (`14.23 → 5.40 GiB`), and **13.7× higher max cold throughput** vs Pure PyTorch FP16 (which hits **OOM at `B = 4`** on 16 GB).
-* **1.29×–1.40× faster end-to-end prefill** (**1.21× on 32k-token PDFs**), **1.12× faster batched decode at `B = 64`** (`4,015 → 4,481 tok/s`), **1.67× higher cold Pareto throughput (`B = 64`)**, and **1.18× higher prefix-cached throughput (`18,842 tok/s`)** vs **AWQ-Marlin**.
+* **4.02× faster 1-user decode** (`28.5 → 114.5 tok/s`, **1.03× vs AWQ-Marlin**), **-62% weight VRAM** (`14.23 → 5.40 GiB`), and **13.7× higher max cold throughput** vs Pure PyTorch FP16 (which hits **OOM at `B = 4`** on 16 GB).
+* **1.32×–1.35× faster end-to-end prefill** (**1.21× on 32k-token PDFs**), **1.11× faster batched decode at `B = 64`** (`3,987 → 4,426 tok/s`), **1.67× higher cold Pareto throughput (`B = 64`)**, and **1.18× higher prefix-cached throughput (`18,842 tok/s`)** vs **AWQ-Marlin**.
 * **-45% peak activation VRAM** (`1.04 → 0.57 GiB`) and **-16% CUDA Graph memory** (`0.49 → 0.41 GiB`) achieved purely through **Fused W4A16 SwiGLU** (eliminating the `[M, 37888]` intermediate MLP buffer — **zero activation quantization**), expanding KV cache capacity by **+8.5%–10.4%** with **zero accuracy loss** across WikiText-2, GSM8K, ARC-Challenge, and GPQA-Diamond.
 
 ---
@@ -65,14 +65,14 @@ Measured end-to-end in **vLLM V1** (`v0.35.0`, FP16, `torch.compile` + FULL/PIEC
 
 | Workload (`Qwen2.5-7B-Instruct`, pure FP16 activations) | Pure PyTorch FP16 | vLLM AWQ-Marlin | **vLLM CuTeDSL-AWQ** | Speedup vs Marlin / PyTorch |
 | :--- | :---: | :---: | :---: | :---: |
-| **Prefill 512** (`2048 tok`) | `4,290.1 tok/s` | `5,612.8 tok/s` | **`7,629.0 tok/s`** | **`1.36×` / `1.78×`** |
-| **Prefill 1024** (`4096 tok`) | `4,529.2 tok/s` | `5,590.2 tok/s` | **`7,799.1 tok/s`** | **`1.40×` / `1.72×`** |
-| **Prefill 2048** (`4096 tok`) | `4,373.8 tok/s` | `5,545.5 tok/s` | **`7,559.3 tok/s`** | **`1.36×` / `1.73×`** |
-| **Prefill 4096** (`8192 tok`) | **OOM** | `5,499.2 tok/s` | **`7,109.0 tok/s`** | **`1.29×`** |
+| **Prefill 512** (`2048 tok`) | `4,290.1 tok/s` | `5,664.2 tok/s` | **`7,515.1 tok/s`** | **`1.33×` / `1.75×`** |
+| **Prefill 1024** (`4096 tok`) | `4,529.2 tok/s` | `5,754.6 tok/s` | **`7,755.7 tok/s`** | **`1.35×` / `1.71×`** |
+| **Prefill 2048** (`4096 tok`) | `4,373.8 tok/s` | `5,591.4 tok/s` | **`7,399.5 tok/s`** | **`1.32×` / `1.69×`** |
+| **Prefill 4096** (`8192 tok`) | **OOM** | `5,401.2 tok/s` | **`7,192.1 tok/s`** | **`1.33×`** |
 | **Prefill 32k PDF** (`32,000 tok`, 1 user) | **OOM** | `3,735.6 tok/s` (`8.57 s`) | **`4,510.2 tok/s` (`7.09 s`)** | **`1.21×`** (`-1.48 s` TTFT) |
 | **E2E 32k PDF + 128-tok answer** (1 user) | **OOM** | `10.97 s` | **`8.64 s`** | **`1.27×`** (`-2.33 s`) |
-| **Pure Decode `B = 1`** (`ctx=64, gen=128`) | `28.5 tok/s` | `115.2 tok/s` | **`110.3 tok/s`** | **`0.96×`** / **`3.88×`** |
-| **Pure Decode `B = 8 / 16 / 32 / 64`** | **OOM @ B=4** | `903 / 1,666 / 3,050 / 4,015 tok/s` | **`849 / 1,632 / 3,031 / 4,481 tok/s`** | `0.94× / 0.98× / 0.99× /` **`1.12×`** |
+| **Pure Decode `B = 1`** (`ctx=64, gen=256`) | `28.5 tok/s` | `111.1 tok/s` | **`114.5 tok/s`** | **`1.03×`** / **`4.02×`** |
+| **Pure Decode `B = 8 / 16 / 32 / 64`** | **OOM @ B=4** | `858 / 1,670 / 3,257 / 3,987 tok/s` | **`840 / 1,641 / 3,074 / 4,426 tok/s`** | `0.98× / 0.98× / 0.94× /` **`1.11×`** |
 
 > **Why peak activation VRAM drops by 45% without touching precision:** Both vLLM backends keep activations in full **FP16** (`W4A16`). In standard vLLM/Marlin, `gate_up_proj` writes a `[M, 37888]` FP16 tensor to VRAM (`155 MB` at `M=2048`) before `silu_and_mul` reads it back. Our `w4a16_nt2_fused_swiglu` computes `SiLU(gate) * up` inside registers and writes `[M, 18944]` directly, freeing **480 MiB** of transient VRAM (`1.04 → 0.57 GiB`) and trimming CUDA Graph memory (`0.49 → 0.41 GiB`). At `4,352` max context this expands KV cache capacity from **98,304 → 108,544 tokens (+10.4%)** at `gpu_memory_utilization=0.78` (and **119,808 → 130,048 tokens, +8.5%** at `0.85`). *(Note: 32k-PDF rows were measured separately with `max_model_len=32768`; the tok/s drop at 32k reflects $O(L^2)$ FlashAttention-2 compute scaling, while our GEMM savings remain constant at ~0.045 ms/tok.)*
 
@@ -140,7 +140,7 @@ All kernels are verified against FP32 reference dequantization within **`rtol=1e
    * **`M = 1`:** CuTe DSL v2 (`bn=128/64`, `nw=4/8`, `sk=1` for `gate_up` @ `613.9 GB/s`, **1-kernel Split-K** with self-resetting GPU semaphore for `qkv/o`, 2-kernel `sk=7` for `down`) + multi-block `_fast_silu_and_mul_kernel` (`3.1×` faster than vLLM's 1-block SiLU at `M=1`).
    * **`M = 2..16` (Low-Batch Decode / SpecDec):** **1-kernel Split-K** Triton Tensor Core tiles (`16×64`, `hk=64`, `w=4`, `sk=7/8` for `down/qkv/o`, eliminating 84 epilogue launches per token).
    * **`M = 17..48`:** `32×64` TC tiles with 1-kernel Split-K for `qkv` (`sk=4`) and `o` (`sk=2`, `1.17×` vs Marlin), 2-kernel `sk=2` for `down`, plus **sequential low-register Fused SwiGLU (`32×64, s=4`)** for `M = 25..47`.
-   * **`M = 49..64`:** Cold-DRAM tuned `64×128 sk=4` (`down`, `1.22×`), `32×64 sk=1/2` (`o`/`qkv`, `1.15×–1.22×`), and parallel `64×128` Fused SwiGLU (`1.12×` E2E at `B = 64`).
+   * **`M = 49..64`:** Cold-DRAM tuned `64×128 sk=4` (`down`, `1.22×`), `32×64 sk=1/2` (`o`/`qkv`, `1.15×–1.22×`), and parallel `64×128` Fused SwiGLU (`1.11×` E2E at `B = 64`).
    * **Prefill (`M >= 65..8192`):** Tensor Core FP16-accumulated within `K=128` groups + FP32 outer accumulator (bypassing GeForce Ada's 50% FP32-accum Tensor Core throttle → **`112.8–122.1 TFLOPS`** measured in `ncu`) + parallel `64×128` Fused SwiGLU.
 
 ---

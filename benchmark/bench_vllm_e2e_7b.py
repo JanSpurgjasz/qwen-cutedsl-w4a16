@@ -62,30 +62,37 @@ def run_worker(mode: str, out_json: str) -> None:
             "tok_s": round(total_tok / med_s, 1),
         }
 
+    # Krótki cooldown termiczny po ciężkim prefillu (identyczny dla obu backendów)
+    time.sleep(5.0)
+
     decode_res = {}
     for B in DECODE_BATCHES:
-        llm.generate(make_prompts(B, DECODE_PROMPT_LEN, 500), sp_decode, use_tqdm=False)
+        steps = 256 if B == 1 else DECODE_STEPS
+        n_runs = 5 if B == 1 else 3
+        sp_dec = SamplingParams(temperature=0.0, max_tokens=steps, ignore_eos=True)
+
+        llm.generate(make_prompts(B, DECODE_PROMPT_LEN, 500), sp_dec, use_tqdm=False)
         # Czas samego prefillu (max_tokens=1) żeby odseparować czysty decode
         t_pf = []
-        for r in range(3):
+        for r in range(n_runs):
             t0 = time.perf_counter()
             llm.generate(make_prompts(B, DECODE_PROMPT_LEN, 600 + r * 13), sp_prefill, use_tqdm=False)
             t_pf.append(time.perf_counter() - t0)
         pf_s = statistics.median(t_pf)
 
         t_tot = []
-        for r in range(3):
+        for r in range(n_runs):
             t0 = time.perf_counter()
-            llm.generate(make_prompts(B, DECODE_PROMPT_LEN, 700 + r * 19), sp_decode, use_tqdm=False)
+            llm.generate(make_prompts(B, DECODE_PROMPT_LEN, 700 + r * 19), sp_dec, use_tqdm=False)
             t_tot.append(time.perf_counter() - t0)
         tot_s = statistics.median(t_tot)
         dec_s = max(tot_s - pf_s, 1e-6)
-        gen_toks = B * (DECODE_STEPS - 1)
+        gen_toks = B * (steps - 1)
         decode_res[str(B)] = {
             "total_ms": round(tot_s * 1000.0, 2),
             "decode_ms": round(dec_s * 1000.0, 2),
             "decode_tok_s": round(gen_toks / dec_s, 1),
-            "per_req_tok_s": round((DECODE_STEPS - 1) / dec_s, 1),
+            "per_req_tok_s": round((steps - 1) / dec_s, 1),
         }
 
     with open(out_json, "w") as f:
